@@ -106,6 +106,9 @@ git clone https://github.com/google-deepmind/mujoco_mpc
 ```
 
 ### Build and Run MJPC GUI application
+For a task-specific Windows usage guide, see [Running and controlling
+MJPC](docs/RUNNING_MJPC.md).
+
 1. Change directory:
 ```sh
 cd mujoco_mpc
