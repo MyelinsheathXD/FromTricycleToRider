@@ -205,7 +205,7 @@ void Residual(const mjModel* model,
 
 #### Examples
 
-As an example, consider these snippets specifying the Swimmer task:
+As an example, consider these snippets specifying a task:
 
 ```xml
 <sensor>
@@ -217,9 +217,9 @@ As an example, consider these snippets specifying the Swimmer task:
 </sensor>
 ```
 ```c++
-void Swimmer::ResidualFn::Residual(const mjModel* model,
-                                   const mjData* data,
-                                   double* residual) const {
+void MyTask::ResidualFn::Residual(const mjModel* model,
+                                  const mjData* data,
+                                  double* residual) const {
   // initialize counter
   int counter = 0;
 
@@ -238,23 +238,19 @@ void Swimmer::ResidualFn::Residual(const mjModel* model,
 }
 ```
 
-The swimmer's cost has two terms:
+The example's cost has two terms:
 
 1. The first user sensor declares a quadratic norm (index 0) on a vector of 5 entries with weight 0.1.  The first line of the `Residual` function copies the control into this memory space.
 2. The second user sensor declares an L2 norm (index 2) with weight 30 and one parameters: 0.04.  The `Residual` function computes the XY coordinates of the target's position relative to the nose frame, and writes these two numbers to the remaining 2 entries of the residual vector.
 
-The repository includes additional example tasks:
+The repository includes these bike task examples:
 
-- Humanoid [Stand](../mjpc/tasks/humanoid/stand/task.xml) | [Walk](../mjpc/tasks/humanoid/walk/task.xml) | [Tracking](../mjpc/tasks/humanoid/tracking/task.xml)
-- [Swimmer](../mjpc/tasks/swimmer/task.xml)
-- [Walker](../mjpc/tasks/walker/task.xml)
-- [Cart-Pole](../mjpc/tasks/cartpole/task.xml)
-- [Acrobot](../mjpc/tasks/acrobot/task.xml)
-- [Particle](../mjpc/tasks/particle/task.xml)
-- Quadruped [Hill](../mjpc/tasks/quadruped/task_hill.xml) | [Flat](../mjpc/tasks/quadruped/task_flat.xml)
-- [In-Hand Manipulation](../mjpc/tasks/hand/task.xml)
-- [Quadrotor](../mjpc/tasks/quadrotor/task.xml)
-- [Panda Arm Manipulation](../mjpc/tasks/panda/task.xml)
+- [BikeDyMATarBreak](../mjpc/tasks/humanoid/bikeDyMATarBreak/task2.xml)
+- [TrackbikeDyMA](../mjpc/tasks/humanoid/trackbikeDyMA/task2.xml)
+- [Tracking2](../mjpc/tasks/humanoid/tracking2/task.xml)
+- [BiCycleStable1Target1](../mjpc/tasks/BiCycleStable1Target1/task.xml)
+- [BiCycleStable1](../mjpc/tasks/BiCycleStable1/task.xml)
+- [TriCycleMoveCenterA](../mjpc/tasks/TriCycleMoveCenterA/task.xml)
 
 ### Task Transitions
 
@@ -267,7 +263,7 @@ void TransitionLocked(mjModel* model, mjData* data)
 - `model`: the task's `mjModel`. A transition could mutate fields of `mjModel`.
 - `data`: the task's `mjData`.  A transition should mutate fields of `mjData`, see below.
 
-Because we only sync the `mjData` [state](https://mujoco.readthedocs.io/en/latest/computation.html?highlight=state#the-state) between the GUI and the agent's planner, tasks that need transitions should use `mocap` [fields](https://mujoco.readthedocs.io/en/latest/modeling.html#cmocap) or `userdata` to specify goals.  For code examples, see the `Transition` functions in these example tasks: [Swimmer](../mjpc/tasks/swimmer/swimmer.cc) (relocating the target), [Quadruped](../mjpc/tasks/quadruped/quadruped.cc) (iterating along a fixed set of targets) and [Hand](../mjpc/tasks/hand/hand.cc) (recovering when the cube is dropped).
+Because we only sync the `mjData` [state](https://mujoco.readthedocs.io/en/latest/computation.html?highlight=state#the-state) between the GUI and the agent's planner, tasks that need transitions should use `mocap` [fields](https://mujoco.readthedocs.io/en/latest/modeling.html#cmocap) or `userdata` to specify goals.
 
 Additionally, custom labeled buttons can be added to the GUI by specifying a string of labels delimited with a pipe character: `|`. For example:
 ```xml

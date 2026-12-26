@@ -42,10 +42,11 @@ Creates:
 ### Task with Namespace
 
 ```bash
-python create_task.py --name Walk --namespace humanoid --dir humanoid/walk
+python create_task.py --name CustomBike --namespace humanoid --dir humanoid/custom_bike
 ```
 
-Creates task in `mjpc/tasks/humanoid/walk/` with `humanoid::Walk` namespace.
+Creates a task in `mjpc/tasks/humanoid/custom_bike/` with the
+`humanoid::CustomBike` namespace.
 
 ### Task with Custom Base Path
 
@@ -218,7 +219,7 @@ If you see "Task already in CMakeLists.txt" or "Task already registered", the ta
 When using namespaces:
 - Directory should reflect namespace: `humanoid/walk`
 - Class becomes: `humanoid::Walk`
-- Include becomes: `mjpc/tasks/humanoid/walk/walk.h`
+- Include becomes: `mjpc/tasks/humanoid/custom_bike/custombike.h`
 
 ## Related Tools
 
