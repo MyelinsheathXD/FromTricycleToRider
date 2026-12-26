@@ -408,6 +408,9 @@ gRW.add(mkEllipsoid(0.30,0.025,0.30,0x333333,0.8,0.0));
 
 // CoM shifter rgba="0.9 0.3 0.1"
 var gCoM = new THREE.Group(); gCoM.position.set(0.12,0,0.56); gBike.add(gCoM);
+  // mocap_pos: target sphere world position (offsets 12,13,14)
+  gTarget.position.set(frames[o+12], frames[o+13], frames[o+14]);
+  gTargetRing.position.set(frames[o+12], frames[o+13], 0.01);
 gCoM.add(mkBox(0.07,0.07,0.07,0xe64d1a,0.3,0.4));
 
 // Trail
@@ -420,8 +423,33 @@ var tLine=new THREE.Line(tGeo,new THREE.LineBasicMaterial({color:0x58a6ff,transp
 root.add(tLine);
 var tCount=0;
 
+// Target sphere — rgba="0.1 0.9 0.3 0.75" size=0.22 (from task.xml)
+var gTarget = new THREE.Mesh(
+  new THREE.SphereGeometry(0.22, 24, 16),
+  new THREE.MeshStandardMaterial({
+    color: 0x17e64d,
+    roughness: 0.3,
+    metalness: 0.1,
+    transparent: true,
+    opacity: 0.75,
+    emissive: new THREE.Color(0x0a4a1a),
+    emissiveIntensity: 0.4
+  })
+);
+gTarget.castShadow = true;
+gTarget.position.set(35, 1.5, 0.3); // initial pos from task.xml
+root.add(gTarget);
+
+// Glow ring around target — thin torus
+var gTargetRing = new THREE.Mesh(
+  new THREE.TorusGeometry(0.35, 0.03, 8, 32),
+  new THREE.MeshStandardMaterial({color:0x17e64d, emissive:new THREE.Color(0x17e64d), emissiveIntensity:0.8, transparent:true, opacity:0.6})
+);
+gTargetRing.position.set(35, 1.5, 0.01); // flat on ground
+root.add(gTargetRing);
+
 // ── Trajectory decode ─────────────────────────────────────────────────────────
-var frames, frameCount, stateSize=12;
+var frames, frameCount, stateSize=15; // 15 = time+qpos(11)+mocap_pos(3)
 
 function decodeTrajectory(){
   var b64=TRAJ_B64, len=b64.length;
