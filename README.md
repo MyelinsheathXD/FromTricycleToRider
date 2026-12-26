@@ -15,6 +15,10 @@
 real-time predictive control with [MuJoCo](https://mujoco.org/), developed by
 Google DeepMind.
 
+## 🚲 Bicycle Web Viewer
+
+**[▶ Open Live Viewer](https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/viewer/)** — renders `BiCycleStable1.xml` in the browser using MuJoCo WASM + three.js. No install required.
+
 MJPC allows the user to easily author and solve complex robotics tasks, and
 currently supports multiple shooting-based planners. Derivative-based methods include iLQG and
 Gradient Descent, while derivative-free methods include a simple yet very competitive planner
