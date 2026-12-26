@@ -170,7 +170,7 @@
 
 <header>
   <h1>🚲 Bicycle Stable 1</h1>
-  <span class="badge">MuJoCo WASM</span>
+  <span class="badge">MuJoCo WASM v3.6.1</span>
   <span class="badge">BiCycleStable1.xml</span>
   <div id="status">
     <div id="status-dot"></div>
@@ -183,7 +183,7 @@
 
   <div id="overlay">
     <div class="spinner"></div>
-    <p id="load-msg">Downloading MuJoCo WASM (~8 MB)…</p>
+    <p id="load-msg">Loading MuJoCo WASM (~8.5 MB, first visit only)…</p>
   </div>
 
   <div id="info">
@@ -504,9 +504,9 @@ let mjModel = null, mjData = null;
 async function loadMuJoCoWASM() {
   try {
     setLoadMsg('Loading MuJoCo WASM engine…');
-    // The official package is on npm but needs to be served with COOP/COEP headers
-    // for SharedArrayBuffer. We use the CDN build that works without SAB.
-    const mujocoModule = await import('https://cdn.jsdelivr.net/npm/@mujoco/mujoco@3.1.6/dist/mujoco_wasm.js');
+    // Single-threaded build — no SharedArrayBuffer / COOP headers needed.
+    // Vendored into the repo under docs/viewer/wasm/ so GitHub Pages serves it directly.
+    const mujocoModule = await import('./wasm/mujoco.js');
     mujoco = await mujocoModule.default();
 
     setLoadMsg('Loading model…');
