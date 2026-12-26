@@ -19,9 +19,9 @@
     <numeric name="sampling_exploration" data="0.20" />
 
     <!-- Interactive GUI / Editor sliders: [default, min, max] -->
-    <numeric name="residual_TargetSpeed" data="12.0 1.5 28.0" />
+    <numeric name="residual_TargetSpeed" data="7.0 1.5 28.0" />
     <numeric name="residual_AutoRespawn" data="1.0 0.0 1.0" />
-    <numeric name="residual_SpawnDist" data="65.0 30.0 135.0" />
+    <numeric name="residual_SpawnDist" data="35.0 30.0 135.0" />
 
     <!-- estimator settings -->
     <numeric name="estimator" data="0" />
@@ -32,7 +32,7 @@
     <user name="Balance" dim="2" user="0 480.0 0.0 800.0"/>
     <user name="TargetChase" dim="2" user="0 16.0 0.0 150.0"/>
     <user name="ForwardSpeed" dim="1" user="0 20.0 0.0 100.0"/>
-    <user name="CoMTrim" dim="1" user="0 0.8 0.0 20.0"/>
+    <user name="CoMTrim" dim="1" user="0 11.8 0.0 20.0"/>
     <user name="ControlEffort" dim="3" user="0 0.15 0.0 10.0"/>
   </sensor>
 
