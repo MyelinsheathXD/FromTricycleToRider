@@ -522,21 +522,39 @@ function updateLabel(){
 }
 
 // ── Camera ────────────────────────────────────────────────────────────────────
-const _wp=new THREE.Vector3();
+// Follow mode: OrbitControls stays ENABLED at all times.
+// We track the bike by moving orbit.target to the bike each frame.
+// The user's orbit/zoom offset is preserved as a delta from that target.
+// On first entering follow mode we set a sensible starting offset.
+
+const _wp = new THREE.Vector3();
+let _followInit = false;  // set false when entering follow to reset offset once
+
 function updateCam(){
-  if(camMode==='free') return;
   gBike.getWorldPosition(_wp);
-  if(camMode==='follow'){
-    // behind in X, offset in Y, above in Z
-    camera.position.set(_wp.x-3, _wp.y-1.5, _wp.z+1.5);
-    camera.lookAt(_wp.x, _wp.y, _wp.z+0.3);
-  } else if(camMode==='side'){
-    camera.position.set(_wp.x, _wp.y-4, _wp.z+0.8);
-    camera.lookAt(_wp.x, _wp.y, _wp.z+0.3);
-  } else if(camMode==='top'){
-    camera.position.set(_wp.x, _wp.y, _wp.z+6);
-    camera.lookAt(_wp.x, _wp.y, _wp.z);
+
+  if(camMode === 'follow'){
+    // Move orbit target to bike — OrbitControls then keeps camera at the
+    // same relative offset the user has set via drag/scroll.
+    const prevTarget = orbit.target.clone();
+    orbit.target.copy(_wp);
+    orbit.target.z += 0.3;  // look slightly above wheel height
+    // Shift camera by the same delta so the offset is preserved
+    const delta = orbit.target.clone().sub(prevTarget);
+    camera.position.add(delta);
+
+  } else if(camMode === 'side'){
+    orbit.target.set(_wp.x, _wp.y, _wp.z + 0.3);
+    const prevTarget = orbit.target.clone();
+    orbit.target.copy(new THREE.Vector3(_wp.x, _wp.y, _wp.z + 0.3));
+    camera.position.set(_wp.x, _wp.y - 4, _wp.z + 0.8);
+
+  } else if(camMode === 'top'){
+    orbit.target.set(_wp.x, _wp.y, _wp.z);
+    camera.position.set(_wp.x, _wp.y, _wp.z + 6);
+
   }
+  // free: orbit runs normally on its own target
 }
 
 // ── Render loop ───────────────────────────────────────────────────────────────
@@ -555,7 +573,6 @@ function animate(now){
     applyFrame(fi); updateLabel();
   }
   updateCam();
-  if(camMode!=='free') orbit.target.copy(_wp);
 
   // Move spotlight to track the bike's CoM from pos="0 -6 4" (world-offset)
   // XML: mode="targetbodycom" — spotlight stays at fixed world offset from bike
@@ -607,9 +624,9 @@ $('scrub').addEventListener('input',e=>{ fi=+e.target.value; applyFrame(fi); upd
 $('bspeed').addEventListener('change',e=>{ speed=+e.target.value; });
 $('bcam').addEventListener('change',e=>{
   camMode=e.target.value;
-  orbit.enabled=(camMode==='free');
-  if(camMode==='free'){ camera.position.set(-3,-4,2.5); orbit.target.set(1.2,0,0.3); }
-});
+  // orbit always enabled — follow mode tracks via target offset
+  if(camMode==='follow'){ gBike.getWorldPosition(_wp); orbit.target.set(_wp.x,_wp.y,_wp.z+0.3); camera.position.set(_wp.x-3,_wp.y-1.5,_wp.z+1.5); }
+  if(camMode==='free'){ orbit.target.set(1.2,0,0.3); camera.position.set(-3,-4,2.5); }
 $('bloop').addEventListener('click',()=>{ looping=!looping; $('bloop').classList.toggle('on',looping); });
 $('bwire').addEventListener('click',()=>{
   wire=!wire;
@@ -627,7 +644,7 @@ try {
   $('ov').classList.add('hide');
 
   // Default: follow camera — disable orbit
-  orbit.enabled = false;
+  // orbit always enabled
 
   // Autoplay
   playing = true;
