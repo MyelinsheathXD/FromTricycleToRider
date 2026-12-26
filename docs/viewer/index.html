@@ -248,10 +248,48 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 
-// MuJoCo sky: gradient from rgb1(.3 .5 .7) at horizon to rgb2(0 0 0) at zenith
-const scene  = new THREE.Scene();
-scene.background = new THREE.Color(0x4d7fa6);  // .3 .5 .7 horizon colour
-scene.fog = new THREE.Fog(0x4d7fa6, 18, 45);   // linear fog matching sky colour
+// ── Scene — MuJoCo haze colour: rgba haze="0.15 0.25 0.35 1" ─────────────────
+// In MuJoCo, haze is a fog/atmosphere overlay, NOT the sky colour.
+// Sky = gradient rgb1=".3 .5 .7" (horizon) → rgb2="0 0 0" (zenith)
+// We use a gradient sky shader on the background.
+const scene = new THREE.Scene();
+
+// Sky: simple gradient via a large sphere with vertex-colour shader
+(function(){
+  const sky = new THREE.Mesh(
+    new THREE.SphereGeometry(80, 16, 8),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      uniforms: {
+        topColor:    { value: new THREE.Color(0x000000) },   // rgb2
+        bottomColor: { value: new THREE.Color(0x4d80b3) },  // rgb1 = .3 .5 .7
+        offset:      { value: 0.3 },
+        exponent:    { value: 0.6 }
+      },
+      vertexShader: `
+        varying vec3 vWorldPos;
+        void main(){
+          vWorldPos = (modelMatrix * vec4(position,1.0)).xyz;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0);
+        }`,
+      fragmentShader: `
+        uniform vec3 topColor;
+        uniform vec3 bottomColor;
+        uniform float offset;
+        uniform float exponent;
+        varying vec3 vWorldPos;
+        void main(){
+          float h = normalize(vWorldPos).z; // Z-up
+          float t = max(0.0, pow(max(h + offset, 0.0), exponent));
+          gl_FragColor = vec4(mix(bottomColor, topColor, t), 1.0);
+        }`
+    })
+  );
+  scene.add(sky);
+})();
+
+// MuJoCo haze: rgba="0.15 0.25 0.35 1" — fog colour, zfar=30 from <map force="0.1" zfar="30"/>
+scene.fog = new THREE.Fog(0x263d59, 8, 30);  // 0.15*255≈38, 0.25*255≈64, 0.35*255≈89
 
 const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 200);
 camera.position.set(-3, -4, 2.5);
@@ -261,75 +299,82 @@ const orbit = new THREE.OrbitControls(camera, $('cv'));
 orbit.target.set(1.2, 0, 0.3);
 orbit.enableDamping = true;
 
-// ── Lighting — matches MuJoCo defaults ───────────────────────────────────────
-// MuJoCo headlight: white diffuse on the camera/world
-const headlight = new THREE.DirectionalLight(0xffffff, 0.8);
-headlight.position.set(0, -6, 4);  // matches XML spotlight pos="0 -6 4"
-headlight.castShadow = true;
-headlight.shadow.mapSize.set(2048, 2048);
-headlight.shadow.camera.near = 0.5; headlight.shadow.camera.far = 40;
-headlight.shadow.camera.left = -6; headlight.shadow.camera.right = 6;
-headlight.shadow.camera.top  =  6; headlight.shadow.camera.bottom = -6;
-scene.add(headlight);
+// ── Lighting ──────────────────────────────────────────────────────────────────
+// 1. Ambient — soft base so shadows aren't black
+scene.add(new THREE.AmbientLight(0xffffff, 0.3));
 
-// MuJoCo ambient: soft fill so shadows aren't totally black
-scene.add(new THREE.AmbientLight(0xffffff, 0.35));
+// 2. Spotlight attached to the bike — matches XML:
+//    <light name="spotlight" mode="targetbodycom" target="bicycle_0"
+//           diffuse=".8 .8 .8" specular="0.3 0.3 0.3" pos="0 -6 4" cutoff="30"/>
+//    pos="0 -6 4" is in world space; it targets the bike's CoM.
+//    We place the spotlight in the scene and update its target every frame.
+const spotlight = new THREE.SpotLight(0xcccccc, 2.5);
+spotlight.penumbra  = 0.25;
+spotlight.angle     = THREE.MathUtils.degToRad(30); // cutoff="30"
+spotlight.decay     = 1.5;
+spotlight.distance  = 35;
+spotlight.castShadow = true;
+spotlight.shadow.mapSize.set(2048, 2048);
+spotlight.shadow.camera.near = 0.5;
+spotlight.shadow.camera.far  = 35;
+spotlight.shadow.bias = -0.001;
+// Position relative to bike — updated each frame in updateCam()
+// For now put it at a default world position; frame loop moves it.
+spotlight.position.set(0, -6, 4);
+scene.add(spotlight);
+scene.add(spotlight.target); // target is a separate Object3D that must be in scene
 
-// MuJoCo top light on bike body — a point light that follows the bike
-const bikeLight = new THREE.PointLight(0xffffff, 0.6, 8);
-bikeLight.position.set(0, 0, 2);  // above the bike, matches <light pos="0 0 2" mode="trackcom"/>
+// 3. Bike-mounted top light — matches XML:
+//    <light name="top" pos="0 0 2" mode="trackcom"/>
+//    PointLight parented to gBike so it moves automatically.
+const bikeLight = new THREE.PointLight(0xffffff, 0.9, 6, 1.5);
+bikeLight.position.set(0, 0, 2);
+// added to gBike after gBike is created below
 
-// Fill from the side (MuJoCo diffuse = .8 .8 .8 on the spotlight)
-const fillLight = new THREE.DirectionalLight(0xddddff, 0.3);
-fillLight.position.set(-4, 2, 3);
-scene.add(fillLight);
-
-// Scene root: NO rotation — we work in MuJoCo Z-up space throughout.
-// Three.js camera is set up with Z-up explicitly.
+// Scene root (Z-up, no rotation)
 const root = new THREE.Group();
 scene.add(root);
 
-// ── Floor — MuJoCo checker material ──────────────────────────────────────────
-// MuJoCo: rgb1=".1 .2 .3" rgb2=".2 .3 .4" reflectance=".2" texrepeat="1 1"
-// We approximate with a checkerboard texture generated on a canvas
-const checker = (function(){
-  const size = 512;
+// ── Floor — MuJoCo checker + reflectance=0.2 ─────────────────────────────────
+// MuJoCo material: texture="grid" rgb1=".1 .2 .3" rgb2=".2 .3 .4"
+//                  texrepeat="1 1" texuniform="true" reflectance=".2"
+// We use MeshPhysicalMaterial which supports a real reflectivity parameter.
+
+// Checkerboard texture matching MuJoCo rgb1/rgb2
+const checkerTex = (function(){
+  const sz = 512, sq = sz / 16;
   const cv = document.createElement('canvas');
-  cv.width = cv.height = size;
+  cv.width = cv.height = sz;
   const cx = cv.getContext('2d');
-  const c1 = '#1a3348', c2 = '#2d4f63'; // rgb1 and rgb2 as hex
-  const sq = size / 16; // 16x16 tiles like MuJoCo texrepeat
   for(let r=0;r<16;r++) for(let c=0;c<16;c++){
-    cx.fillStyle = (r+c)%2===0 ? c1 : c2;
+    cx.fillStyle = (r+c)%2===0 ? '#1a3348' : '#334f63';  // rgb1 / rgb2
     cx.fillRect(c*sq, r*sq, sq, sq);
   }
   const t = new THREE.CanvasTexture(cv);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(8, 8);
+  t.repeat.set(10, 10);
   return t;
 })();
 
-const floor = new THREE.Mesh(
-  new THREE.PlaneGeometry(60, 60),
-  new THREE.MeshStandardMaterial({
-    map: checker,
-    roughness: 0.85,
-    metalness: 0.0,
-    envMapIntensity: 0.2  // subtle reflectance like MuJoCo reflectance=".2"
-  })
-);
+// Render-target mirror for the floor reflection
+const mirrorRT = new THREE.WebGLRenderTarget(1024, 1024);
+const mirrorCamera = new THREE.PerspectiveCamera();
+
+// Floor uses MeshPhysicalMaterial for real reflectance
+const floorMat = new THREE.MeshPhysicalMaterial({
+  map:            checkerTex,
+  roughness:      0.6,
+  metalness:      0.0,
+  reflectivity:   0.2,          // matches reflectance=".2"
+  envMapIntensity:0.2,
+  envMap:         mirrorRT.texture
+});
+
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), floorMat);
 floor.receiveShadow = true;
 root.add(floor);
 
-// Thin grid lines on top of the checker (MuJoCo has visible grid lines)
-const grid = new THREE.GridHelper(60, 30, 0x0d1f2d, 0x0d1f2d);
-grid.rotation.x = Math.PI/2;
-grid.material.transparent = true;
-grid.material.opacity = 0.3;
-root.add(grid);
-
-// ── Geometry helpers — MuJoCo-style materials ─────────────────────────────────
-// MuJoCo uses smooth phong shading with no texture, moderate specularity
+// ── Geometry helpers ──────────────────────────────────────────────────────────
 function mkMat(hex, rough, metal){
   return new THREE.MeshStandardMaterial({
     color: hex,
@@ -360,9 +405,8 @@ function mkBox(hx,hy,hz,hex,rough,metal){
 // ── Bicycle scene graph (mirrors BiCycleStable1.xml) ─────────────────────────
 const gBike = new THREE.Group(); root.add(gBike);
 
-// Bike-mounted point light — matches <light pos="0 0 2" mode="trackcom"/>
-gBike.add(bikeLight);  // moves with the bike automatically
-bikeLight.position.set(0, 0, 2);
+// Bike-mounted top light — parented to gBike, moves automatically
+gBike.add(bikeLight);
 
 // Frame tubes — rgba="0.15 0.45 0.75 1" → 0x2673bf, slightly metallic
 const frameHex = 0x2673bf;
@@ -512,8 +556,30 @@ function animate(now){
   }
   updateCam();
   if(camMode!=='free') orbit.target.copy(_wp);
+
+  // Move spotlight to track the bike's CoM from pos="0 -6 4" (world-offset)
+  // XML: mode="targetbodycom" — spotlight stays at fixed world offset from bike
+  spotlight.position.set(_wp.x + 0, _wp.y - 6, 4);
+  spotlight.target.position.copy(_wp);
+  spotlight.target.updateMatrixWorld();
+
+  // Mirror reflection: render scene from below the floor into mirrorRT
+  // Flip camera across Z=0 plane, hide floor temporarily
+  floor.visible = false;
+  const camWorldPos = new THREE.Vector3();
+  camera.getWorldPosition(camWorldPos);
+  mirrorCamera.copy(camera);
+  mirrorCamera.position.set(camWorldPos.x, camWorldPos.y, -camWorldPos.z);
+  mirrorCamera.up.set(0, 0, -1);
+  mirrorCamera.lookAt(_wp.x, _wp.y, 0);
+  mirrorCamera.updateProjectionMatrix();
+  renderer.setRenderTarget(mirrorRT);
+  renderer.render(scene, mirrorCamera);
+  renderer.setRenderTarget(null);
+  floor.visible = true;
+
   orbit.update();
-  renderer.render(scene,camera);
+  renderer.render(scene, camera);
 }
 
 // ── Resize ────────────────────────────────────────────────────────────────────
@@ -521,6 +587,7 @@ function resize(){
   const w=$('cw').clientWidth, h=$('cw').clientHeight;
   renderer.setSize(w,h,false);
   camera.aspect=w/h; camera.updateProjectionMatrix();
+  mirrorCamera.aspect=w/h; mirrorCamera.updateProjectionMatrix();
 }
 window.addEventListener('resize',resize); resize();
 
