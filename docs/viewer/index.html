@@ -392,14 +392,10 @@ let frameCount = 0;
 let stateSize = 0;
 
 async function loadTrajectory() {
-  $('load-msg').textContent = 'Decoding trajectory…';
-
-  // TRAJECTORY_B64 is injected by trajectory_data.js as a plain <script> tag.
-  // atob() decodes base64 → binary string, then we copy into an ArrayBuffer.
-  const binary = atob(TRAJECTORY_B64);
-  const buf = new ArrayBuffer(binary.length);
-  const view = new Uint8Array(buf);
-  for (let i = 0; i < binary.length; i++) view[i] = binary.charCodeAt(i);
+  // Decode base64 → ArrayBuffer with no JS loops.
+  // fetch() a data: URI hands the decode off to the browser's C++ network stack.
+  const dataURI = 'data:application/octet-stream;base64,' + TRAJECTORY_B64;
+  const buf = await (await fetch(dataURI)).arrayBuffer();
 
   const header = new DataView(buf);
   stateSize  = header.getInt32(0, true);
