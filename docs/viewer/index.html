@@ -239,6 +239,7 @@
 // ── Init ──────────────────────────────────────────────────────────────────────
 const $ = id => document.getElementById(id);
 const setStatus = (t,s) => { $('stxt').textContent=t; $('sdot').className=s||''; };
+try {
 
 // ── Renderer ──────────────────────────────────────────────────────────────────
 const renderer = new THREE.WebGLRenderer({ canvas: $('cv'), antialias: true });
@@ -634,6 +635,12 @@ $('bwire').addEventListener('click',()=>{
   $('bwire').classList.toggle('on',wire);
 });
 
+} catch(initErr) {
+  $('omsg').textContent = 'Init error: ' + initErr.message;
+  setStatus('Init error','err');
+  console.error('Init error:', initErr);
+  throw initErr;
+}
 // ── Boot ──────────────────────────────────────────────────────────────────────
 requestAnimationFrame(animate);
 try {
