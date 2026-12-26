@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mujoco model="Bicycle_Lateral_CoM_Shift">
+
+  <keyframe>
+    <!-- 13 DOFs: 7 (bicycle_0 freejoint) + rear_spin + steer + front_spin + left_training + right_training + com_shift_joint -->
+    <key name="home" qpos="1.2 0 0.66 1 0 0 0 0 0 0 0 0 0"/>
+    <key name="pose_1" qpos="1.2 0 0.66 1 0 0 0 0 0 0 0 0 0"/>
+  </keyframe>
+
+  <compiler coordinate="local"/>
+
+  <option timestep="0.001" gravity="0 0 -9.81"/>
+
+  <visual>
+    <map force="0.1" zfar="30"/>
+    <rgba haze="0.15 0.25 0.35 1"/>
+    <global offwidth="2560" offheight="1440" elevation="-20" azimuth="0"/>
+  </visual>
+
+  <statistic center="1.2 0 0.7" extent="2.5"/>
+
+  <default>
+    <motor ctrlrange="-1 1" ctrllimited="true"/>
+  </default>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1=".3 .5 .7" rgb2="0 0 0" width="32" height="512"/>
+    <texture name="grid" type="2d" builtin="checker" width="512" height="512" rgb1=".1 .2 .3" rgb2=".2 .3 .4"/>
+    <material name="grid" texture="grid" texrepeat="1 1" texuniform="true" reflectance=".2"/>
+  </asset>
+
+  <worldbody>
+    <geom name="floor" size="0 0 .05" type="plane" material="grid" condim="3"/>
+    <light name="spotlight" mode="targetbodycom" target="bicycle_0" diffuse=".8 .8 .8" specular="0.3 0.3 0.3" pos="0 -6 4" cutoff="30"/>
+
+    <body pos="1.2 0 0.66" quat="1 0 0 0" name="bicycle_0">
+      <!-- 3rd-person chase camera locked behind and rotating with the tricycle -->
+      <camera name="third_person" pos="-2.8 0 1.35" xyaxes="0 -1 0 0.38 0 0.92" mode="fixed"/>
+      <camera name="back_world" pos="-3 0 1" xyaxes="0 -1 0 1 0 2" mode="trackcom"/>
+      <camera name="side" pos="0 -3 1" xyaxes="1 0 0 0 1 2" mode="trackcom"/>
+      <site name="chassis_site" pos="0 0 0" size="0.02"/>
+      <light name="top" pos="0 0 2" mode="trackcom"/>
+      <freejoint name="joint_1_1"/>
+
+      <!-- Main Bicycle Frame -->
+      <geom density="500" type="capsule" size="0.04000002 0.3041382" pos="-0.002 0 0.16399998" quat="0.646375 0 -0.76302 0" contype="1" conaffinity="1" condim="3" solref="0.02 1" solimp="0.9 0.95 0.001" friction="1 0.2 0.1" name="geom_2_2"/>
+      <geom mass="40" type="capsule" size="0.10000002 0.12000002" pos="0.182 0 0.23" quat="0.8803428 0 -0.4743381 0" contype="1" conaffinity="1" condim="3" solref="0.02 1" solimp="0.9 0.95 0.001" friction="1 0.2 0.1" name="geom_3_3"/>
+      <geom mass="40" type="capsule" size="0.1 0.14" pos="0.374 0 0.148" quat="0.7944735 0 -0.6072988 0" contype="1" conaffinity="1" condim="3" solref="0.02 1" solimp="0.9 0.95 0.001" friction="1 0.2 0.1" name="geom_3 (1)_4"/>
+      <geom mass="40" type="capsule" size="0.04 0.12" pos="-0.02 0 0.42" quat="0.8898727 0 -0.4562088 0" contype="1" conaffinity="1" condim="3" solref="0.02 1" solimp="0.9 0.95 0.001" friction="1 0.2 0.1" name="geom_3 (2)_9"/>
+
+      <!-- Left and Right Pegs -->
+      <body pos="0.096 0.136 -0.116" quat="-1 0 0 0" name="left_peg_5">
+        <geom mass="0.24" type="capsule" size="0.018 0.04527702" pos="0 0 0" quat="-0.7071068 0.7071068 0 0" contype="1" conaffinity="1" condim="3" solref="0.02 1" solimp="0.9 0.95 0.001" friction="1 0.2 0.1" name="geom_6_10"/>
+      </body>
+
+      <body pos="0.096 -0.136 -0.116" quat="-1 0 0 0" name="right_peg_6">
+        <geom mass="0.24" type="capsule" size="0.018 0.04527702" pos="0 0 0" quat="-0.7071068 0.7071068 0 0" contype="1" conaffinity="1" condim="3" solref="0.02 1" solimp="0.9 0.95 0.001" friction="1 0.2 0.1" name="geom_7_11"/>
+      </body>
+
+      <!-- Rear Wheel -->
+      <body pos="-0.314 0 0.116" quat="-1 0 0 0" name="rear_wheel_7">
+        <joint type="hinge" pos="0 0 0" axis="-1.192093E-07 1 0" damping="0.05" limited="false" name="rear_spin_12"/>
+        <geom name="rear_wheel_geom" type="ellipsoid" size="0.30 0.30 0.06" euler="90 0 0" mass="16" contype="1" conaffinity="1" friction="1.2 0.2 0.1" rgba="0.2 0.2 0.2 1"/>
+      </body>
+
+      <!-- Front Fork, Handlebar, and Front Wheel -->
+      <body pos="0.6 0 0.10000002" quat="-1 0 0 0" name="front_assembly_8">
+        <inertial pos="0 0 -0.24" quat="-1 0 0 0" mass="8" diaginertia="0.32 0.32 0.32"/>
+        <joint type="hinge" pos="0 0 0" axis="-1.192093E-07 0 1" damping="0.05" limited="false" name="steer_17"/>
+        <geom density="500" type="capsule" size="0.03 0.25" pos="0 0 -0.25" quat="-1 0 0 0" contype="1" conaffinity="1" condim="3" solref="0.02 1" solimp="0.9 0.95 0.001" friction="1 0.2 0.1" name="geom_12_18"/>
+
+        <body pos="0 0 0.15999996" quat="-1 0 0 0" name="handlebar_19">
+          <geom mass="0.4" type="capsule" size="0.02 0.12000002" pos="-0.004000008 0 -0.028" quat="-0.007668172 0 -0.9999706 0" contype="1" conaffinity="1" condim="3" solref="0.02 1" solimp="0.9 0.95 0.001" friction="1 0.2 0.1" name="geom_14_21"/>
+          <geom mass="0.16" type="capsule" size="0.016 0.16704484" pos="0 0 0.09400004" quat="-0.7071068 0.7071068 0 0" contype="1" conaffinity="1" condim="3" solref="0.02 1" solimp="0.9 0.95 0.001" friction="1 0.2 0.1" name="geom_15_22"/>
+        </body>
+
+        <body pos="0 0 -0.5" quat="-1 0 0 0" name="front_wheel_20">
+          <joint type="hinge" pos="0 0 0" axis="-1.192093E-07 1 0" damping="0.05" limited="false" name="front_spin_23"/>
+          <geom name="front_wheel_geom" type="ellipsoid" size="0.30 0.30 0.06" euler="90 0 0" mass="16" contype="1" conaffinity="1" rgba="0.2 0.2 0.2 1"/>
+        </body>
+      </body>
+
+      <!-- Outrigger struts connecting the rear axle area to the two small training wheels -->
+      <geom name="left_training_strut" type="capsule" fromto="-0.314 0 0.116 -0.314 -0.50 -0.036" size="0.015" mass="1.0" rgba="0.3 0.3 0.3 1"/>
+      <geom name="right_training_strut" type="capsule" fromto="-0.314 0 0.116 -0.314 0.50 -0.036" size="0.015" mass="1.0" rgba="0.3 0.3 0.3 1"/>
+
+      <!-- Left small training wheel -->
+      <body pos="-0.314 -0.50 -0.036" quat="-1 0 0 0" name="left_training_wheel">
+        <joint type="hinge" pos="0 0 0" axis="0 1 0" damping="0.02" limited="false" name="left_training_spin"/>
+        <geom type="cylinder" size="0.10 0.025" euler="90 0 0" mass="3" contype="1" conaffinity="1" friction="1 0.2 0.1" rgba="0.2 0.2 0.2 1" name="left_training_wheel_geom"/>
+      </body>
+
+      <!-- Right small training wheel -->
+      <body pos="-0.314 0.50 -0.036" quat="-1 0 0 0" name="right_training_wheel">
+        <joint type="hinge" pos="0 0 0" axis="0 1 0" damping="0.02" limited="false" name="right_training_spin"/>
+        <geom type="cylinder" size="0.10 0.025" euler="90 0 0" mass="3" contype="1" conaffinity="1" friction="1 0.2 0.1" rgba="0.2 0.2 0.2 1" name="right_training_wheel_geom"/>
+      </body>
+
+      <!-- Lateral rail & 135 kg CoM Shifter (+/- 0.48m travel) -->
+      <geom name="com_slider_rail" type="capsule" fromto="0.20 -0.48 0.55 0.20 0.48 0.55" size="0.012" mass="0.5" contype="0" conaffinity="0" rgba="0.5 0.5 0.5 1"/>
+
+      <body name="com_shifter" pos="0.20 0 0.55">
+        <joint name="com_shift_joint" type="slide" axis="0 1 0" limited="true" range="-0.48 0.48" damping="10" armature="0.02"/>
+        <geom name="com_shifter_geom" type="box" size="0.07 0.07 0.07" mass="135" contype="0" conaffinity="0" rgba="0.9 0.3 0.1 1"/>
+      </body>
+    </body>
+  </worldbody>
+
+  <contact>
+    <exclude body1="rear_wheel_7" body2="left_training_wheel"/>
+    <exclude body1="rear_wheel_7" body2="right_training_wheel"/>
+    <exclude body1="left_peg_5" body2="left_training_wheel"/>
+    <exclude body1="right_peg_6" body2="right_training_wheel"/>
+  </contact>
+
+  <actuator>
+    <motor name="rear_drive" joint="rear_spin_12" gear="150" ctrllimited="true" ctrlrange="-1 1"/>
+    <general name="steer_ctrl_29" joint="steer_17" ctrllimited="true" ctrlrange="-1 1" gear="1" dyntype="none" gaintype="fixed" biastype="affine" gainprm="628.3 0 0 0 0 0 0 0 0 0" biasprm="0 -800 -40 0 0 0 0 0 0 0"/>
+    <motor name="com_shift_drive" joint="com_shift_joint" gear="4500" ctrllimited="true" ctrlrange="-1 1"/>
+  </actuator>
+
+</mujoco>
