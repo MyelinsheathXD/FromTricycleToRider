@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#include "mjpc/tasks/humanoid/bike_motion_tracking/bike_motion_tracking.h"
+#include "mjpc/tasks/humanoid/bike_target_tracking/bike_target_tracking.h"
 
 #include <algorithm>
 #include <array>
@@ -41,7 +41,7 @@ void GetBodyWorldVel(const mjModel* model, const mjData* data, int body_id,
 }
 }  // namespace
 
-void HumanoidBikeMotionTracking::ResidualFn2::Residual(const mjModel* model,
+void HumanoidBikeTargetTracking::ResidualFn2::Residual(const mjModel* model,
                                              const mjData* data,
                                              double* residual) const {
   using namespace bikedyma_tarbreak_detail;

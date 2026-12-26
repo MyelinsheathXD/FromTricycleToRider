@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#include "mjpc/tasks/humanoid/bike_motion_tracking/bike_motion_tracking.h"
+#include "mjpc/tasks/humanoid/bike_target_tracking/bike_target_tracking.h"
 
 #include <algorithm>
 #include <cmath>
@@ -34,7 +34,7 @@ double Lerp(double a, double b, double alpha) {
 }
 }  // namespace
 
-void HumanoidBikeMotionTracking::TransitionLocked(mjModel* model, mjData* d) {
+void HumanoidBikeTargetTracking::TransitionLocked(mjModel* model, mjData* d) {
   using namespace bikedyma_tarbreak_detail;
 
   constexpr int kNumHumanoidMocap = 16;

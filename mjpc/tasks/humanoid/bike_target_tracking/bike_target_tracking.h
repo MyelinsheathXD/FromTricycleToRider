@@ -12,8 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#ifndef MJPC_TASKS_HUMANOID_BIKE_MOTION_TRACKING_BIKE_MOTION_TRACKING_H_
-#define MJPC_TASKS_HUMANOID_BIKE_MOTION_TRACKING_BIKE_MOTION_TRACKING_H_
+#ifndef MJPC_TASKS_HUMANOID_BIKE_TARGET_TRACKING_BIKE_TARGET_TRACKING_H_
+#define MJPC_TASKS_HUMANOID_BIKE_TARGET_TRACKING_BIKE_TARGET_TRACKING_H_
 
 #include <memory>
 #include <string>
@@ -25,11 +25,11 @@
 namespace mjpc {
 namespace humanoid {
 
-class HumanoidBikeMotionTracking : public Task {
+class HumanoidBikeTargetTracking : public Task {
  public:
   class ResidualFn2 : public mjpc::BaseResidualFn {
    public:
-    explicit ResidualFn2(const HumanoidBikeMotionTracking* task, int current_mode = 0,
+    explicit ResidualFn2(const HumanoidBikeTargetTracking* task, int current_mode = 0,
                          double reference_time = 0)
         : mjpc::BaseResidualFn(task),
           current_mode_(current_mode),
@@ -39,7 +39,7 @@ class HumanoidBikeMotionTracking : public Task {
     void Residual(const mjModel* model, const mjData* data,
                   double* residual) const override;
    private:
-    friend class HumanoidBikeMotionTracking;
+    friend class HumanoidBikeTargetTracking;
     int current_mode_;
     double reference_time_;
 
@@ -50,7 +50,7 @@ class HumanoidBikeMotionTracking : public Task {
     double delZ = 0.0;
   };
 
-  HumanoidBikeMotionTracking() : residual_(this) {}
+  HumanoidBikeTargetTracking() : residual_(this) {}
 
   void TransitionLocked(mjModel* model, mjData* data) override;
 

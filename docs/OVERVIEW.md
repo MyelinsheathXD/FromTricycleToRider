@@ -245,7 +245,7 @@ The example's cost has two terms:
 
 The repository includes these bike task examples:
 
-- [HumanoidBikeMotionTracking](../mjpc/tasks/humanoid/bike_motion_tracking/task2.xml)
+- [HumanoidBikeTargetTracking](../mjpc/tasks/humanoid/bike_target_tracking/task2.xml)
 - [HumanoidBikeSteeringControl](../mjpc/tasks/humanoid/bike_steering_control/task2.xml)
 - [HumanoidMotionTracking](../mjpc/tasks/humanoid/motion_tracking/task.xml)
 - [BicycleTargetTracking](../mjpc/tasks/bicycle_target_tracking/task.xml)

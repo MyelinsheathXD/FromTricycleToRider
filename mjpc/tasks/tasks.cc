@@ -21,7 +21,7 @@
 #include "mjpc/tasks/bicycle_balance/bicycle_balance.h"
 #include "mjpc/tasks/bicycle_target_tracking/bicycle_target_tracking.h"
 #include "mjpc/tasks/tricycle_target_tracking/tricycle_target_tracking.h"
-#include "mjpc/tasks/humanoid/bike_motion_tracking/bike_motion_tracking.h"
+#include "mjpc/tasks/humanoid/bike_target_tracking/bike_target_tracking.h"
 #include "mjpc/tasks/humanoid/bike_steering_control/bike_steering_control.h"
 #include "mjpc/tasks/humanoid/motion_tracking/motion_tracking.h"
 
@@ -29,7 +29,7 @@ namespace mjpc {
 
 std::vector<std::shared_ptr<Task>> GetTasks() {
   return {
-      std::make_shared<humanoid::HumanoidBikeMotionTracking>(),
+      std::make_shared<humanoid::HumanoidBikeTargetTracking>(),
       std::make_shared<humanoid::HumanoidBikeSteeringControl>(),
       std::make_shared<humanoid::HumanoidMotionTracking>(),
       std::make_shared<BicycleTargetTracking>(),

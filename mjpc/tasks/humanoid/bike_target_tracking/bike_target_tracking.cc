@@ -12,18 +12,18 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#include "mjpc/tasks/humanoid/bike_motion_tracking/bike_motion_tracking.h"
+#include "mjpc/tasks/humanoid/bike_target_tracking/bike_target_tracking.h"
 
 #include "mjpc/utilities.h"
 
 namespace mjpc::humanoid {
 
-std::string HumanoidBikeMotionTracking::Name() const {
-  return "Humanoid Bike Motion Tracking";
+std::string HumanoidBikeTargetTracking::Name() const {
+  return "Humanoid Bike Target Tracking";
 }
 
-std::string HumanoidBikeMotionTracking::XmlPath() const {
-  return GetModelPath("humanoid/bike_motion_tracking/task2.xml");
+std::string HumanoidBikeTargetTracking::XmlPath() const {
+  return GetModelPath("humanoid/bike_target_tracking/task2.xml");
 }
 
 }  // namespace mjpc::humanoid
