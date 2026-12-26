@@ -251,11 +251,11 @@ scene.background = new THREE.Color(0x111820);
 scene.fog = new THREE.FogExp2(0x111820, 0.025);
 
 const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 200);
-camera.position.set(5, -5, 3);
-camera.up.set(0, 0, 1);
+camera.position.set(-3, -4, 2.5);  // behind, to side, and up in Z-up space
+camera.up.set(0, 0, 1);            // Z is up
 
 const orbit = new THREE.OrbitControls(camera, $('cv'));
-orbit.target.set(1.2, 0, 0.3);
+orbit.target.set(1.2, 0, 0.3);  // Z-up: target is at bicycle start position
 orbit.enableDamping = true;
 
 // Lights
@@ -271,19 +271,23 @@ scene.add(sun);
 const fill = new THREE.DirectionalLight(0x8899ff, 0.25);
 fill.position.set(-5,5,3); scene.add(fill);
 
-// Scene root: MuJoCo Z-up → Three.js Y-up
+// Scene root: NO rotation — we work in MuJoCo Z-up space throughout.
+// Three.js camera is set up with Z-up explicitly.
 const root = new THREE.Group();
-root.rotation.x = -Math.PI / 2;
 scene.add(root);
 
-// Floor
+// Floor (XY plane = ground in Z-up)
 const floor = new THREE.Mesh(
   new THREE.PlaneGeometry(60,60),
   new THREE.MeshStandardMaterial({color:0x0e1a24,roughness:0.95,metalness:0})
 );
 floor.receiveShadow = true;
 root.add(floor);
-root.add(new THREE.GridHelper(60,120,0x1e3040,0x192530));
+
+// Grid on XY plane (Z-up ground)
+const grid = new THREE.GridHelper(60,120,0x1e3040,0x192530);
+grid.rotation.x = Math.PI/2;  // GridHelper is XZ by default, rotate to XY
+root.add(grid);
 
 // ── Geometry helpers ──────────────────────────────────────────────────────────
 function mkMat(hex){ return new THREE.MeshStandardMaterial({color:hex,roughness:0.55,metalness:0.25}); }
@@ -390,19 +394,30 @@ const steerAx = new THREE.Vector3(-0.24,0,0.97).normalize();
 
 function applyFrame(i){
   const o=i*stateSize;
-  gBike.position.set(frames[o+1],frames[o+2],frames[o+3]);
-  gBike.quaternion.set(frames[o+5],frames[o+6],frames[o+7],frames[o+4]); // x,y,z,w
-  gRW.rotation.set(0,frames[o+8],0);
-  gFront.quaternion.setFromAxisAngle(steerAx,frames[o+9]);
-  gFW.rotation.set(0,frames[o+10],0);
-  gCoM.position.set(0.12,frames[o+11],0.56);
+  // Position: MuJoCo X=forward, Y=left, Z=up — apply directly
+  gBike.position.set(frames[o+1], frames[o+2], frames[o+3]);
 
-  // trail
-  const wp=new THREE.Vector3();
+  // MuJoCo freejoint quaternion: w,x,y,z
+  // Three.js Quaternion constructor: (x,y,z,w)
+  gBike.quaternion.set(frames[o+5], frames[o+6], frames[o+7], frames[o+4]);
+
+  // Rear wheel: spins around local Y axis in MuJoCo body frame
+  gRW.rotation.set(0, frames[o+8], 0);
+
+  // Steer: front assembly rotates around steer axis "-0.24 0 0.97" in bike-local frame
+  gFront.quaternion.setFromAxisAngle(steerAx, frames[o+9]);
+
+  // Front wheel spin
+  gFW.rotation.set(0, frames[o+10], 0);
+
+  // CoM shifter: slides along local Y (lateral)
+  gCoM.position.set(0.12, frames[o+11], 0.56);
+
+  // Trail — record wheel contact point (bottom of rear wheel)
+  const wp = new THREE.Vector3();
   gBike.getWorldPosition(wp);
-  const lp=root.worldToLocal(wp.clone());
   const b=(tCount%TMAX)*3;
-  tPos[b]=lp.x; tPos[b+1]=lp.y; tPos[b+2]=lp.z;
+  tPos[b]=wp.x; tPos[b+1]=wp.y; tPos[b+2]=0.01; // keep on ground
   tCount++;
   tGeo.attributes.position.needsUpdate=true;
   tGeo.setDrawRange(0,Math.min(tCount,TMAX));
@@ -419,9 +434,17 @@ const _wp=new THREE.Vector3();
 function updateCam(){
   if(camMode==='free') return;
   gBike.getWorldPosition(_wp);
-  if(camMode==='follow'){ camera.position.set(_wp.x-3.5,_wp.y-2,_wp.z+1.8); camera.lookAt(_wp.x,_wp.y,_wp.z+0.3); }
-  else if(camMode==='side'){ camera.position.set(_wp.x,_wp.y-4,_wp.z+0.8); camera.lookAt(_wp.x,_wp.y,_wp.z+0.3); }
-  else if(camMode==='top'){ camera.position.set(_wp.x,_wp.y-0.1,_wp.z+6); camera.lookAt(_wp.x,_wp.y,_wp.z); }
+  if(camMode==='follow'){
+    // behind in X, offset in Y, above in Z
+    camera.position.set(_wp.x-3, _wp.y-1.5, _wp.z+1.5);
+    camera.lookAt(_wp.x, _wp.y, _wp.z+0.3);
+  } else if(camMode==='side'){
+    camera.position.set(_wp.x, _wp.y-4, _wp.z+0.8);
+    camera.lookAt(_wp.x, _wp.y, _wp.z+0.3);
+  } else if(camMode==='top'){
+    camera.position.set(_wp.x, _wp.y, _wp.z+6);
+    camera.lookAt(_wp.x, _wp.y, _wp.z);
+  }
 }
 
 // ── Render loop ───────────────────────────────────────────────────────────────
@@ -470,7 +493,7 @@ $('bspeed').addEventListener('change',e=>{ speed=+e.target.value; });
 $('bcam').addEventListener('change',e=>{
   camMode=e.target.value;
   orbit.enabled=(camMode==='free');
-  if(camMode==='free'){ camera.position.set(5,-5,3); orbit.target.set(1.2,0,0.3); }
+  if(camMode==='free'){ camera.position.set(-3,-4,2.5); orbit.target.set(1.2,0,0.3); }
 });
 $('bloop').addEventListener('click',()=>{ looping=!looping; $('bloop').classList.toggle('on',looping); });
 $('bwire').addEventListener('click',()=>{
