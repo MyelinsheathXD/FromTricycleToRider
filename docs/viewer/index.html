@@ -5,161 +5,61 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Bicycle Stable 1 — MuJoCo Viewer</title>
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: #0d1117; color: #e6edf3;
-      font-family: 'Segoe UI', system-ui, sans-serif;
-      display: flex; flex-direction: column; height: 100vh; overflow: hidden;
-    }
-    header {
-      display: flex; align-items: center; gap: 10px;
-      padding: 8px 16px; background: #161b22;
-      border-bottom: 1px solid #30363d; flex-shrink: 0;
-    }
-    header h1 { font-size: 0.95rem; font-weight: 600; color: #58a6ff; }
-    .badge {
-      font-size: 0.72rem; background: #21262d; border: 1px solid #30363d;
-      border-radius: 20px; padding: 2px 9px; color: #8b949e;
-    }
-    #status {
-      margin-left: auto; font-size: 0.78rem; color: #8b949e;
-      display: flex; align-items: center; gap: 6px;
-    }
-    #status-dot {
-      width: 8px; height: 8px; border-radius: 50%;
-      background: #f0883e; flex-shrink: 0; transition: background 0.4s;
-    }
-    #status-dot.ready   { background: #3fb950; }
-    #status-dot.error   { background: #f85149; }
-    #status-dot.playing { background: #58a6ff; animation: pulse 1s infinite; }
-    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
-
-    #canvas-wrap { flex: 1; position: relative; overflow: hidden; }
-    canvas { display: block; width: 100%; height: 100%; }
-
-    /* Loading overlay */
-    #overlay {
-      position: absolute; inset: 0; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; gap: 14px;
-      background: #0d1117; z-index: 10;
-    }
-    #overlay.hidden { display: none; }
-    .spinner {
-      width: 44px; height: 44px; border: 3px solid #30363d;
-      border-top-color: #58a6ff; border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    #overlay p { font-size: 0.84rem; color: #8b949e; }
-    #progress-bar-wrap {
-      width: 240px; height: 4px; background: #21262d;
-      border-radius: 2px; overflow: hidden;
-    }
-    #progress-bar { height: 100%; width: 0%; background: #58a6ff; }
-
-    /* Info panel */
-    #info {
-      position: absolute; top: 10px; left: 10px;
-      background: rgba(22,27,34,0.88); border: 1px solid #30363d;
-      border-radius: 8px; padding: 10px 14px; font-size: 0.74rem;
-      color: #8b949e; pointer-events: none; line-height: 1.65;
-      backdrop-filter: blur(4px); min-width: 180px;
-    }
-    #info strong { color: #58a6ff; display: block; margin-bottom: 4px; font-size: 0.8rem; }
-    #info .warn { color: #f0883e; }
-
-    /* Controls */
-    #controls {
-      display: flex; align-items: center; gap: 8px;
-      padding: 7px 14px; background: #161b22;
-      border-top: 1px solid #30363d; flex-shrink: 0; flex-wrap: wrap;
-    }
-    button {
-      background: #21262d; border: 1px solid #30363d; color: #e6edf3;
-      border-radius: 6px; padding: 4px 13px; font-size: 0.8rem;
-      cursor: pointer; transition: background 0.12s, border-color 0.12s;
-      white-space: nowrap;
-    }
-    button:hover  { background: #30363d; border-color: #58a6ff; }
-    button.active { background: #1f6feb; border-color: #58a6ff; color: #fff; }
-    button:disabled { opacity: 0.35; cursor: not-allowed; }
-    .sep { width: 1px; height: 20px; background: #30363d; flex-shrink: 0; }
-    label { font-size: 0.78rem; color: #8b949e; white-space: nowrap; }
-    select {
-      background: #21262d; border: 1px solid #30363d; color: #e6edf3;
-      border-radius: 6px; padding: 3px 7px; font-size: 0.8rem; cursor: pointer;
-    }
-
-    /* Scrubber row */
-    #scrubber-row {
-      display: flex; align-items: center; gap: 8px;
-      padding: 4px 14px 6px; background: #161b22;
-      border-top: 1px solid #21262d; flex-shrink: 0;
-    }
-    #scrubber {
-      flex: 1; -webkit-appearance: none; appearance: none;
-      height: 4px; border-radius: 2px; background: #30363d; cursor: pointer;
-      outline: none;
-    }
-    #scrubber::-webkit-slider-thumb {
-      -webkit-appearance: none; width: 14px; height: 14px;
-      border-radius: 50%; background: #58a6ff; cursor: pointer;
-      border: 2px solid #0d1117;
-    }
-    #scrubber::-moz-range-thumb {
-      width: 14px; height: 14px; border-radius: 50%;
-      background: #58a6ff; cursor: pointer; border: 2px solid #0d1117;
-    }
-    #time-label {
-      font-size: 0.75rem; color: #8b949e;
-      font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 110px;
-      text-align: right;
-    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{background:#0d1117;color:#e6edf3;font-family:'Segoe UI',system-ui,sans-serif;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+    header{display:flex;align-items:center;gap:10px;padding:8px 16px;background:#161b22;border-bottom:1px solid #30363d;flex-shrink:0}
+    header h1{font-size:.95rem;font-weight:600;color:#58a6ff}
+    .badge{font-size:.72rem;background:#21262d;border:1px solid #30363d;border-radius:20px;padding:2px 9px;color:#8b949e}
+    #status{margin-left:auto;font-size:.78rem;color:#8b949e;display:flex;align-items:center;gap:6px}
+    #sdot{width:8px;height:8px;border-radius:50%;background:#f0883e;flex-shrink:0}
+    #sdot.ok{background:#3fb950} #sdot.err{background:#f85149} #sdot.play{background:#58a6ff;animation:pulse 1s infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+    #cw{flex:1;position:relative;overflow:hidden}
+    canvas{display:block;width:100%;height:100%}
+    #ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0d1117;z-index:10}
+    #ov.hide{display:none}
+    .sp{width:44px;height:44px;border:3px solid #30363d;border-top-color:#58a6ff;border-radius:50%;animation:spin .8s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    #ov p{font-size:.84rem;color:#8b949e}
+    #info{position:absolute;top:10px;left:10px;background:rgba(22,27,34,.88);border:1px solid #30363d;border-radius:8px;padding:10px 14px;font-size:.74rem;color:#8b949e;pointer-events:none;line-height:1.65;backdrop-filter:blur(4px)}
+    #info strong{color:#58a6ff;display:block;margin-bottom:4px;font-size:.8rem}
+    #controls{display:flex;align-items:center;gap:8px;padding:7px 14px;background:#161b22;border-top:1px solid #30363d;flex-shrink:0;flex-wrap:wrap}
+    button{background:#21262d;border:1px solid #30363d;color:#e6edf3;border-radius:6px;padding:4px 13px;font-size:.8rem;cursor:pointer;transition:background .12s}
+    button:hover{background:#30363d;border-color:#58a6ff}
+    button.on{background:#1f6feb;border-color:#58a6ff;color:#fff}
+    button:disabled{opacity:.35;cursor:not-allowed}
+    .sep{width:1px;height:20px;background:#30363d;flex-shrink:0}
+    label{font-size:.78rem;color:#8b949e;white-space:nowrap}
+    select{background:#21262d;border:1px solid #30363d;color:#e6edf3;border-radius:6px;padding:3px 7px;font-size:.8rem;cursor:pointer}
+    #sr{display:flex;align-items:center;gap:8px;padding:4px 14px 6px;background:#161b22;border-top:1px solid #21262d;flex-shrink:0}
+    #scrub{flex:1;-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;background:#30363d;cursor:pointer;outline:none}
+    #scrub::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#58a6ff;cursor:pointer;border:2px solid #0d1117}
+    #tl{font-size:.75rem;color:#8b949e;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:140px;text-align:right}
   </style>
 </head>
 <body>
-
 <header>
   <h1>🚲 Bicycle Stable 1</h1>
   <span class="badge">MuJoCo Trajectory</span>
   <span class="badge">2446 frames</span>
-  <div id="status">
-    <div id="status-dot"></div>
-    <span id="status-text">Loading…</span>
-  </div>
+  <div id="status"><div id="sdot"></div><span id="stxt">Loading…</span></div>
 </header>
-
-<div id="canvas-wrap">
-  <canvas id="canvas"></canvas>
-
-  <div id="overlay">
-    <div class="spinner"></div>
-    <p id="load-msg">Decoding trajectory data…</p>
-    <div id="progress-bar-wrap"><div id="progress-bar"></div></div>
-  </div>
-
-  <div id="info">
-    <strong>BiCycleStable1</strong>
-    Recorded trajectory · 2446 frames<br>
-    dt = 1 ms · duration ≈ 2.45 s<br>
-    <br>
-    Drag to orbit · Scroll to zoom<br>
-    Right-drag to pan
-  </div>
+<div id="cw">
+  <canvas id="cv"></canvas>
+  <div id="ov"><div class="sp"></div><p id="omsg">Starting…</p></div>
+  <div id="info"><strong>BiCycleStable1</strong>Recorded trajectory · 2446 frames<br>dt=1ms · ~2.45 s<br><br>Drag=orbit · Scroll=zoom</div>
 </div>
-
-<div id="scrubber-row">
+<div id="sr">
   <label>Frame</label>
-  <input type="range" id="scrubber" min="0" max="2445" value="0" disabled/>
-  <span id="time-label">t = 0.000 s &nbsp;( 0 / 2446 )</span>
+  <input type="range" id="scrub" min="0" max="2445" value="0" disabled/>
+  <span id="tl">t = 0.000 s  ( 0 / 2446 )</span>
 </div>
-
 <div id="controls">
-  <button id="btn-play" disabled>▶ Play</button>
-  <button id="btn-reset" disabled>↺ Reset</button>
+  <button id="bplay" disabled>▶ Play</button>
+  <button id="breset" disabled>↺ Reset</button>
   <div class="sep"></div>
   <label>Speed</label>
-  <select id="speed-select" disabled>
+  <select id="bspeed" disabled>
     <option value="0.1">0.1×</option>
     <option value="0.25">0.25×</option>
     <option value="0.5">0.5×</option>
@@ -168,54 +68,195 @@
   </select>
   <div class="sep"></div>
   <label>Camera</label>
-  <select id="cam-select" disabled>
+  <select id="bcam" disabled>
     <option value="free">Free orbit</option>
-    <option value="follow">Follow bike</option>
+    <option value="follow">Follow</option>
     <option value="side">Side</option>
     <option value="top">Top</option>
   </select>
   <div class="sep"></div>
-  <button id="btn-loop" class="active">Loop</button>
-  <button id="btn-wire" disabled>Wireframe</button>
-  <button id="btn-trail" class="active" disabled>Trail</button>
+  <button id="bloop" class="on">Loop</button>
+  <button id="bwire" disabled>Wireframe</button>
 </div>
 
-<script src="./models/trajectory_data.js"></script>
-<!-- three.js UMD build — works on file://, no importmap needed -->
-<script src="https://cdn.jsdelivr.net/npm/three@0.155.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.155.0/examples/js/controls/OrbitControls.js"></script>
+<!-- three.js vendored locally — no CDN, works on file:// -->
+<script src="./lib/three.min.js"></script>
 <script>
+// ── Minimal OrbitControls (no external dependency) ───────────────────────────
+// Stripped-down orbit/zoom/pan — sufficient for this viewer.
+(function(){
+  'use strict';
+  const OC = function(camera, domEl){
+    this.camera   = camera;
+    this.domEl    = domEl;
+    this.enabled  = true;
+    this.target   = new THREE.Vector3();
+    this.enableDamping  = true;
+    this.dampingFactor  = 0.08;
+    this.minDistance    = 0.3;
+    this.maxDistance    = 60;
 
-// ── Helpers ──────────────────────────────────────────────────────────────────
-const $  = id => document.getElementById(id);
-const setStatus = (text, state) => {
-  $('status-text').textContent = text;
-  $('status-dot').className = state || '';
-};
-const setProgress = pct => { $('progress-bar').style.width = pct + '%'; };
+    let _spherical = new THREE.Spherical();
+    let _sphericalDelta = new THREE.Spherical();
+    let _scale = 1;
+    let _panOffset = new THREE.Vector3();
+    let _rotateStart = new THREE.Vector2();
+    let _rotateEnd   = new THREE.Vector2();
+    let _rotateDelta = new THREE.Vector2();
+    let _panStart    = new THREE.Vector2();
+    let _panEnd      = new THREE.Vector2();
+    let _panDelta    = new THREE.Vector2();
+    let STATE = { NONE:-1, ROTATE:0, PAN:2 };
+    let state = STATE.NONE;
+    const EPS = 0.000001;
+    const TWO_PI = 2 * Math.PI;
 
-// ── Renderer / Scene ─────────────────────────────────────────────────────────
-const renderer = new THREE.WebGLRenderer({ canvas: $('canvas'), antialias: true });
+    const getZoomScale = () => Math.pow(0.95, 1);
+
+    const rotateLeft  = a => { _sphericalDelta.theta -= a; };
+    const rotateUp    = a => { _sphericalDelta.phi   -= a; };
+
+    const panLeft = (dist, m) => {
+      let v = new THREE.Vector3().setFromMatrixColumn(m, 0).multiplyScalar(-dist);
+      _panOffset.add(v);
+    };
+    const panUp = (dist, m) => {
+      let v = new THREE.Vector3().setFromMatrixColumn(m, 1).multiplyScalar(dist);
+      _panOffset.add(v);
+    };
+    const pan = (dx, dy) => {
+      let el = domEl;
+      let pos = camera.position.clone().sub(this.target);
+      let targetDist = pos.length() * Math.tan((camera.fov/2) * Math.PI/180) * 2;
+      panLeft(dx * targetDist / el.clientHeight, camera.matrix);
+      panUp(dy * targetDist / el.clientHeight, camera.matrix);
+    };
+
+    this.update = function(){
+      let offset = new THREE.Vector3();
+      let quat = new THREE.Quaternion().setFromUnitVectors(camera.up, new THREE.Vector3(0,1,0));
+      let quatInverse = quat.clone().invert();
+      let pos = camera.position;
+      offset.copy(pos).sub(this.target);
+      offset.applyQuaternion(quat);
+      _spherical.setFromVector3(offset);
+      if(this.enableDamping){
+        _spherical.theta += _sphericalDelta.theta * this.dampingFactor;
+        _spherical.phi   += _sphericalDelta.phi   * this.dampingFactor;
+      } else {
+        _spherical.theta += _sphericalDelta.theta;
+        _spherical.phi   += _sphericalDelta.phi;
+      }
+      _spherical.phi = Math.max(EPS, Math.min(Math.PI-EPS, _spherical.phi));
+      _spherical.radius *= _scale;
+      _spherical.radius = Math.max(this.minDistance, Math.min(this.maxDistance, _spherical.radius));
+      this.target.add(_panOffset);
+      offset.setFromSpherical(_spherical);
+      offset.applyQuaternion(quatInverse);
+      pos.copy(this.target).add(offset);
+      camera.lookAt(this.target);
+      if(this.enableDamping){
+        _sphericalDelta.theta *= (1 - this.dampingFactor);
+        _sphericalDelta.phi   *= (1 - this.dampingFactor);
+        _panOffset.multiplyScalar(1 - this.dampingFactor);
+      } else {
+        _sphericalDelta.set(0,0,0);
+        _panOffset.set(0,0,0);
+      }
+      _scale = 1;
+    };
+
+    // Mouse events
+    const onMouseDown = e => {
+      if(!this.enabled) return;
+      if(e.button===0){ state=STATE.ROTATE; _rotateStart.set(e.clientX,e.clientY); }
+      else if(e.button===2){ state=STATE.PAN; _panStart.set(e.clientX,e.clientY); }
+    };
+    const onMouseMove = e => {
+      if(!this.enabled||state===STATE.NONE) return;
+      if(state===STATE.ROTATE){
+        _rotateEnd.set(e.clientX,e.clientY);
+        _rotateDelta.subVectors(_rotateEnd,_rotateStart).multiplyScalar(0.5*Math.PI/domEl.clientHeight);
+        rotateLeft(TWO_PI * _rotateDelta.x);
+        rotateUp(TWO_PI * _rotateDelta.y);
+        _rotateStart.copy(_rotateEnd);
+      } else if(state===STATE.PAN){
+        _panEnd.set(e.clientX,e.clientY);
+        _panDelta.subVectors(_panEnd,_panStart);
+        pan(_panDelta.x, _panDelta.y);
+        _panStart.copy(_panEnd);
+      }
+    };
+    const onMouseUp = () => { state=STATE.NONE; };
+    const onWheel = e => {
+      if(!this.enabled) return;
+      e.preventDefault();
+      _scale *= (e.deltaY>0) ? 1/0.9 : 0.9;
+    };
+    const onCtx = e => e.preventDefault();
+
+    domEl.addEventListener('mousedown', onMouseDown);
+    domEl.addEventListener('mousemove', onMouseMove);
+    domEl.addEventListener('mouseup',   onMouseUp);
+    domEl.addEventListener('wheel',     onWheel, {passive:false});
+    domEl.addEventListener('contextmenu', onCtx);
+
+    // Touch
+    let _touches = [new THREE.Vector2(), new THREE.Vector2()];
+    let _prevTouches = [new THREE.Vector2(), new THREE.Vector2()];
+    let _prevDist = 0;
+    domEl.addEventListener('touchstart', e=>{
+      e.preventDefault();
+      if(e.touches.length===1){ state=STATE.ROTATE; _rotateStart.set(e.touches[0].pageX,e.touches[0].pageY); }
+      else if(e.touches.length===2){
+        state=STATE.PAN;
+        _prevDist = Math.hypot(e.touches[0].pageX-e.touches[1].pageX, e.touches[0].pageY-e.touches[1].pageY);
+      }
+    },{passive:false});
+    domEl.addEventListener('touchmove', e=>{
+      e.preventDefault();
+      if(!this.enabled) return;
+      if(e.touches.length===1&&state===STATE.ROTATE){
+        _rotateEnd.set(e.touches[0].pageX,e.touches[0].pageY);
+        _rotateDelta.subVectors(_rotateEnd,_rotateStart).multiplyScalar(0.5*Math.PI/domEl.clientHeight);
+        rotateLeft(TWO_PI*_rotateDelta.x); rotateUp(TWO_PI*_rotateDelta.y);
+        _rotateStart.copy(_rotateEnd);
+      } else if(e.touches.length===2){
+        let d=Math.hypot(e.touches[0].pageX-e.touches[1].pageX,e.touches[0].pageY-e.touches[1].pageY);
+        _scale *= _prevDist/d; _prevDist=d;
+      }
+    },{passive:false});
+    domEl.addEventListener('touchend', ()=>{ state=STATE.NONE; },{passive:false});
+  };
+  THREE.OrbitControls = OC;
+})();
+</script>
+
+<!-- trajectory data embedded — no fetch needed -->
+<script src="./models/trajectory_data.js"></script>
+
+<script>
+// ── Init ──────────────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const setStatus = (t,s) => { $('stxt').textContent=t; $('sdot').className=s||''; };
+
+// ── Renderer ──────────────────────────────────────────────────────────────────
+const renderer = new THREE.WebGLRenderer({ canvas: $('cv'), antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-const scene = new THREE.Scene();
+const scene  = new THREE.Scene();
 scene.background = new THREE.Color(0x111820);
 scene.fog = new THREE.FogExp2(0x111820, 0.025);
 
-// Camera (Z-up world via sceneRoot rotation)
 const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 200);
 camera.position.set(5, -5, 3);
 camera.up.set(0, 0, 1);
 
-const controls = new THREE.OrbitControls(camera, renderer.domElement);
-controls.target.set(1.2, 0, 0.3);
-controls.enableDamping = true;
-controls.dampingFactor = 0.07;
-controls.minDistance = 0.3;
-controls.maxDistance = 40;
+const orbit = new THREE.OrbitControls(camera, $('cv'));
+orbit.target.set(1.2, 0, 0.3);
+orbit.enableDamping = true;
 
 // Lights
 scene.add(new THREE.AmbientLight(0xffffff, 0.45));
@@ -223,381 +264,235 @@ const sun = new THREE.DirectionalLight(0xffffff, 1.1);
 sun.position.set(6, -8, 10);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { near:0.5, far:50, left:-8, right:8, top:8, bottom:-8 });
+sun.shadow.camera.near=0.5; sun.shadow.camera.far=50;
+sun.shadow.camera.left=-8; sun.shadow.camera.right=8;
+sun.shadow.camera.top=8; sun.shadow.camera.bottom=-8;
 scene.add(sun);
-scene.add(Object.assign(new THREE.DirectionalLight(0x8899ff, 0.25), { position: new THREE.Vector3(-5, 5, 3) }));
+const fill = new THREE.DirectionalLight(0x8899ff, 0.25);
+fill.position.set(-5,5,3); scene.add(fill);
 
-// ── Scene root (MuJoCo Z-up → Three.js Y-up) ─────────────────────────────────
-// Everything MuJoCo lives inside sceneRoot; camera stays in Y-up Three.js space.
-// We rotate sceneRoot so Z becomes Y.
-const sceneRoot = new THREE.Group();
-sceneRoot.rotation.x = -Math.PI / 2;
-scene.add(sceneRoot);
+// Scene root: MuJoCo Z-up → Three.js Y-up
+const root = new THREE.Group();
+root.rotation.x = -Math.PI / 2;
+scene.add(root);
 
-// Floor grid (in sceneRoot = MuJoCo space, XY plane = ground)
-const grid = new THREE.GridHelper(60, 120, 0x1e3040, 0x192530);
-sceneRoot.add(grid);  // GridHelper default is XZ plane in THREE, which = XY in MuJoCo after rotation
-
-const floorGeo = new THREE.PlaneGeometry(60, 60);
-const floorMat = new THREE.MeshStandardMaterial({ color: 0x0e1a24, roughness: 0.95, metalness: 0 });
-const floor = new THREE.Mesh(floorGeo, floorMat);
-floor.receiveShadow = true;
-sceneRoot.add(floor);
-
-// ── Model geometry ───────────────────────────────────────────────────────────
-// Mirrors BiCycleStable1.xml hierarchy exactly.
-// All local positions are in MuJoCo coords (Z-up, parent-relative).
-
-function capsule(ft, r, hex) {
-  const a = new THREE.Vector3(ft[0],ft[1],ft[2]);
-  const b = new THREE.Vector3(ft[3],ft[4],ft[5]);
-  const len = a.distanceTo(b);
-  const geo = new THREE.CapsuleGeometry(r, len, 6, 12);
-  const mat = new THREE.MeshStandardMaterial({
-    color: hex, roughness: 0.55, metalness: 0.25
-  });
-  const m = new THREE.Mesh(geo, mat);
-  m.castShadow = true;
-  m.position.copy(new THREE.Vector3().addVectors(a,b).multiplyScalar(0.5));
-  m.quaternion.setFromUnitVectors(
-    new THREE.Vector3(0,1,0),
-    new THREE.Vector3().subVectors(b,a).normalize()
-  );
-  return m;
-}
-
-function ellipsoid(rx, ry, rz, hex) {
-  const geo = new THREE.SphereGeometry(1, 28, 20);
-  const mat = new THREE.MeshStandardMaterial({
-    color: hex, roughness: 0.5, metalness: 0.3
-  });
-  const m = new THREE.Mesh(geo, mat);
-  m.scale.set(rx, ry, rz);
-  m.castShadow = true;
-  return m;
-}
-
-function box(hx, hy, hz, hex) {
-  const geo = new THREE.BoxGeometry(hx*2, hy*2, hz*2);
-  const mat = new THREE.MeshStandardMaterial({
-    color: hex, roughness: 0.4, metalness: 0.3, emissive: new THREE.Color(hex).multiplyScalar(0.08)
-  });
-  const m = new THREE.Mesh(geo, mat);
-  m.castShadow = true;
-  return m;
-}
-
-// bicycle_0 group (freejoint driven)
-const gBicycle = new THREE.Group();
-sceneRoot.add(gBicycle);
-
-// Frame tubes
-const frameColor = 0x2a76cc;
-[
-  [[-0.314,0,0,  0.08,0,-0.02], 0.025],  // chainstay
-  [[-0.314,0,0, -0.02,0, 0.42], 0.022],  // seatstay
-  [[ 0.08, 0,-0.02, -0.02,0,0.42], 0.028],  // seattube
-  [[ 0.08, 0,-0.02,  0.50,0,0.38], 0.030],  // downtube
-  [[-0.02, 0, 0.42,  0.43,0,0.48], 0.028],  // toptube
-  [[ 0.43, 0, 0.48,  0.51,0,0.35], 0.032],  // headtube
-].forEach(([ft, r]) => gBicycle.add(capsule(ft, r, frameColor)));
-
-// front_assembly — pos="0.51 0 0.35", steered by qpos[8]
-const gFrontAsm = new THREE.Group();
-gFrontAsm.position.set(0.51, 0, 0.35);
-gBicycle.add(gFrontAsm);
-gFrontAsm.add(capsule([-0.02,0,0.14, 0.04,0,-0.35], 0.025, 0xcccccc));  // fork
-
-// handlebar — pos="-0.02 0 0.15" in frontAsm
-const gHandlebar = new THREE.Group();
-gHandlebar.position.set(-0.02, 0, 0.15);
-gFrontAsm.add(gHandlebar);
-gHandlebar.add(capsule([0,0,-0.02, 0.04,0,0.02], 0.018, 0xaaaaaa));
-gHandlebar.add(capsule([0.04,-0.22,0.02, 0.04,0.22,0.02], 0.016, 0xbbbbbb));
-
-// front wheel — pos="0.04 0 -0.35" in frontAsm, spun by qpos[9]
-const gFrontWheel = new THREE.Group();
-gFrontWheel.position.set(0.04, 0, -0.35);
-gFrontAsm.add(gFrontWheel);
-gFrontWheel.add(ellipsoid(0.30, 0.025, 0.30, 0x222222));
-
-// rear wheel — pos="-0.314 0 0" in bicycle, spun by qpos[7]
-const gRearWheel = new THREE.Group();
-gRearWheel.position.set(-0.314, 0, 0);
-gBicycle.add(gRearWheel);
-gRearWheel.add(ellipsoid(0.30, 0.025, 0.30, 0x222222));
-
-// CoM shifter — pos="0.12 0 0.56" in bicycle, translated by qpos[10]
-const gComShifter = new THREE.Group();
-gComShifter.position.set(0.12, 0, 0.56);
-gBicycle.add(gComShifter);
-gComShifter.add(box(0.07, 0.07, 0.07, 0xe84d10));
-
-// Steer axis visualiser (thin line)
-const steerAxisMat = new THREE.LineBasicMaterial({ color: 0x58a6ff, transparent: true, opacity: 0.4 });
-const steerAxisGeo = new THREE.BufferGeometry().setFromPoints([
-  new THREE.Vector3(0, 0, -0.4), new THREE.Vector3(0, 0, 0.4)
-]);
-gFrontAsm.add(new THREE.Line(steerAxisGeo, steerAxisMat));
-
-// ── Trail ─────────────────────────────────────────────────────────────────────
-const TRAIL_MAX = 600;
-const trailPositions = new Float32Array(TRAIL_MAX * 3);
-const trailGeo = new THREE.BufferGeometry();
-trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
-trailGeo.setDrawRange(0, 0);
-const trailLine = new THREE.Line(
-  trailGeo,
-  new THREE.LineBasicMaterial({ color: 0x58a6ff, transparent: true, opacity: 0.5 })
+// Floor
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(60,60),
+  new THREE.MeshStandardMaterial({color:0x0e1a24,roughness:0.95,metalness:0})
 );
-sceneRoot.add(trailLine);
-let trailCount = 0;
-let trailEnabled = true;
+floor.receiveShadow = true;
+root.add(floor);
+root.add(new THREE.GridHelper(60,120,0x1e3040,0x192530));
 
-// New compact layout per frame (Float32, 12 values):
-// [0]=time [1]=px [2]=py [3]=pz [4]=qw [5]=qx [6]=qy [7]=qz
-// [8]=rearSpin [9]=steer [10]=frontSpin [11]=comShift
-const OFF_TIME = 0;
-const OFF_QPOS = 1;
+// ── Geometry helpers ──────────────────────────────────────────────────────────
+function mkMat(hex){ return new THREE.MeshStandardMaterial({color:hex,roughness:0.55,metalness:0.25}); }
 
-let frames = null;   // Float64Array view over all frame data
-let frameCount = 0;
-let stateSize = 0;
+function mkCapsule(ft, r, hex){
+  const a=new THREE.Vector3(ft[0],ft[1],ft[2]);
+  const b=new THREE.Vector3(ft[3],ft[4],ft[5]);
+  const len=a.distanceTo(b);
+  const m=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,6,12), mkMat(hex));
+  m.castShadow=true;
+  m.position.addVectors(a,b).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), new THREE.Vector3().subVectors(b,a).normalize());
+  return m;
+}
+function mkEllipsoid(rx,ry,rz,hex){
+  const m=new THREE.Mesh(new THREE.SphereGeometry(1,28,20), mkMat(hex));
+  m.scale.set(rx,ry,rz); m.castShadow=true; return m;
+}
+function mkBox(hx,hy,hz,hex){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(hx*2,hy*2,hz*2), mkMat(hex));
+  m.castShadow=true; return m;
+}
 
-async function loadTrajectory() {
-  // atob on 153 KB string — synchronous, no fetch, works on file://
-  // TRAJ_B64 contains only time + qpos[0..10] as Float32, 12 values per frame
-  const binary = atob(TRAJ_B64);
-  const buf = new ArrayBuffer(binary.length);
+// ── Bicycle scene graph (mirrors BiCycleStable1.xml) ─────────────────────────
+const gBike = new THREE.Group(); root.add(gBike);
+
+// Frame
+[
+  [[-0.314,0,0,   0.08,0,-0.02], 0.025, 0x2a76cc],
+  [[-0.314,0,0,  -0.02,0, 0.42], 0.022, 0x2a76cc],
+  [[ 0.08, 0,-0.02,-0.02,0,0.42],0.028, 0x2a76cc],
+  [[ 0.08, 0,-0.02, 0.50,0,0.38],0.030, 0x2a76cc],
+  [[-0.02, 0, 0.42, 0.43,0,0.48],0.028, 0x2a76cc],
+  [[ 0.43, 0, 0.48, 0.51,0,0.35],0.032, 0x2a76cc],
+].forEach(([ft,r,c])=>gBike.add(mkCapsule(ft,r,c)));
+
+// Front assembly (steered)
+const gFront = new THREE.Group();
+gFront.position.set(0.51,0,0.35);
+gBike.add(gFront);
+gFront.add(mkCapsule([-0.02,0,0.14,0.04,0,-0.35],0.025,0xcccccc));
+const gBar = new THREE.Group(); gBar.position.set(-0.02,0,0.15); gFront.add(gBar);
+gBar.add(mkCapsule([0,0,-0.02,0.04,0,0.02],0.018,0xaaaaaa));
+gBar.add(mkCapsule([0.04,-0.22,0.02,0.04,0.22,0.02],0.016,0xbbbbbb));
+
+// Front wheel
+const gFW = new THREE.Group(); gFW.position.set(0.04,0,-0.35); gFront.add(gFW);
+gFW.add(mkEllipsoid(0.30,0.025,0.30,0x222222));
+
+// Rear wheel
+const gRW = new THREE.Group(); gRW.position.set(-0.314,0,0); gBike.add(gRW);
+gRW.add(mkEllipsoid(0.30,0.025,0.30,0x222222));
+
+// CoM shifter
+const gCoM = new THREE.Group(); gCoM.position.set(0.12,0,0.56); gBike.add(gCoM);
+gCoM.add(mkBox(0.07,0.07,0.07,0xe84d10));
+
+// Trail
+const TMAX=800;
+const tPos=new Float32Array(TMAX*3);
+const tGeo=new THREE.BufferGeometry();
+tGeo.setAttribute('position',new THREE.BufferAttribute(tPos,3));
+tGeo.setDrawRange(0,0);
+const tLine=new THREE.Line(tGeo,new THREE.LineBasicMaterial({color:0x58a6ff,transparent:true,opacity:0.5}));
+root.add(tLine);
+let tCount=0;
+
+// ── Trajectory decode (synchronous, no fetch) ─────────────────────────────────
+// TRAJ_B64 and TRAJ_FRAMES come from trajectory_data.js loaded above.
+// 12 Float32 values per frame: time, px,py,pz, qw,qx,qy,qz, rearSpin,steer,frontSpin,comShift
+let frames, frameCount, stateSize=12;
+
+function decodeTrajectory(){
+  const b64 = TRAJ_B64;
+  const len = b64.length;
+  // Count padding to get exact byte length
+  const pad = (b64[len-2]==='='?2:b64[len-1]==='='?1:0);
+  const byteLen = (len*3/4) - pad;
+  const buf = new ArrayBuffer(byteLen);
   const u8  = new Uint8Array(buf);
-  for (let i = 0; i < binary.length; i++) u8[i] = binary.charCodeAt(i);
+  // Decode in 4-char chunks → 3 bytes (pure JS, no fetch)
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const lookup = new Uint8Array(256);
+  for(let i=0;i<64;i++) lookup[chars.charCodeAt(i)]=i;
+  let j=0;
+  for(let i=0;i<len;i+=4){
+    const a=lookup[b64.charCodeAt(i)];
+    const bb=lookup[b64.charCodeAt(i+1)];
+    const c=lookup[b64.charCodeAt(i+2)];
+    const d=lookup[b64.charCodeAt(i+3)];
+    u8[j++]=(a<<2)|(bb>>4);
+    if(j<byteLen) u8[j++]=((bb&0xf)<<4)|(c>>2);
+    if(j<byteLen) u8[j++]=((c&0x3)<<6)|d;
+  }
   frames     = new Float32Array(buf);
   frameCount = TRAJ_FRAMES;
-  stateSize  = 12; // time + 11 qpos values
 }
 
-// ── Playback state ────────────────────────────────────────────────────────────
-let frameIdx  = 0;
-let playing   = false;
-let looping   = true;
-let speedMult = 1.0;
-let camMode   = 'free';
-let wireframe = false;
+// ── Playback ──────────────────────────────────────────────────────────────────
+let fi=0, playing=false, looping=true, speed=1, camMode='free', wire=false;
+const FDT=0.001;
+let acc=0;
+const steerAx = new THREE.Vector3(-0.24,0,0.97).normalize();
 
-// Accumulator for sub-frame timing (frames are at 1 ms = 0.001 s)
-const FRAME_DT = 0.001;
-let accumTime = 0;
+function applyFrame(i){
+  const o=i*stateSize;
+  gBike.position.set(frames[o+1],frames[o+2],frames[o+3]);
+  gBike.quaternion.set(frames[o+5],frames[o+6],frames[o+7],frames[o+4]); // x,y,z,w
+  gRW.rotation.set(0,frames[o+8],0);
+  gFront.quaternion.setFromAxisAngle(steerAx,frames[o+9]);
+  gFW.rotation.set(0,frames[o+10],0);
+  gCoM.position.set(0.12,frames[o+11],0.56);
 
-function getVal(fi, offset) {
-  return frames[fi * stateSize + offset];
+  // trail
+  const wp=new THREE.Vector3();
+  gBike.getWorldPosition(wp);
+  const lp=root.worldToLocal(wp.clone());
+  const b=(tCount%TMAX)*3;
+  tPos[b]=lp.x; tPos[b+1]=lp.y; tPos[b+2]=lp.z;
+  tCount++;
+  tGeo.attributes.position.needsUpdate=true;
+  tGeo.setDrawRange(0,Math.min(tCount,TMAX));
 }
 
-function applyFrame(fi) {
-  const px = getVal(fi, 1);
-  const py = getVal(fi, 2);
-  const pz = getVal(fi, 3);
-  const qw = getVal(fi, 4);
-  const qx = getVal(fi, 5);
-  const qy = getVal(fi, 6);
-  const qz = getVal(fi, 7);
-  const rearSpin  = getVal(fi, 8);
-  const steer     = getVal(fi, 9);
-  const frontSpin = getVal(fi, 10);
-  const comShift  = getVal(fi, 11);
-
-  // Bicycle body pose (freejoint)
-  gBicycle.position.set(px, py, pz);
-  // MuJoCo quaternion: w,x,y,z → Three.js Quaternion: x,y,z,w
-  gBicycle.quaternion.set(qx, qy, qz, qw);
-
-  // Wheel spins (hinge around local Y axis)
-  gRearWheel.rotation.set(0, rearSpin, 0);
-  gFrontWheel.rotation.set(0, frontSpin, 0);
-
-  // Steer: rotate front assembly around the steer axis.
-  // XML: axis="-0.24 0 0.97" (normalised: lean angle ≈12.4° from vertical)
-  // We apply it as a rotation around that axis in the front_assembly's local space.
-  const steerAxis = new THREE.Vector3(-0.24, 0, 0.97).normalize();
-  gFrontAsm.quaternion.setFromAxisAngle(steerAxis, steer);
-
-  // CoM shifter slides along local Y
-  gComShifter.position.set(0.12, comShift, 0.56);
-
-  // Trail
-  if (trailEnabled) {
-    const wp = new THREE.Vector3();
-    gBicycle.getWorldPosition(wp);
-    // wp is in scene (Y-up). Convert back to sceneRoot (Z-up) space for trail.
-    const local = sceneRoot.worldToLocal(wp.clone());
-    const base = trailCount % TRAIL_MAX;
-    trailPositions[base*3+0] = local.x;
-    trailPositions[base*3+1] = local.y;
-    trailPositions[base*3+2] = local.z;
-    trailCount++;
-    const drawn = Math.min(trailCount, TRAIL_MAX);
-    trailGeo.attributes.position.needsUpdate = true;
-    trailGeo.setDrawRange(0, drawn);
-  }
+function updateLabel(){
+  $('scrub').value=fi;
+  const t=frames[fi*stateSize].toFixed(3);
+  $('tl').textContent=`t = ${t} s  ( ${fi} / ${frameCount} )`;
 }
 
-function updateScrubber() {
-  $('scrubber').value = frameIdx;
-  const t = getVal(frameIdx, OFF_TIME).toFixed(3);
-  $('time-label').textContent = `t = ${t} s   ( ${frameIdx} / ${frameCount} )`;
-}
-
-// ── Camera update ─────────────────────────────────────────────────────────────
-const _wp = new THREE.Vector3();
-
-function updateCamera() {
-  if (camMode === 'free') return;
-  gBicycle.getWorldPosition(_wp);
-
-  if (camMode === 'follow') {
-    // behind and above in world space, following X motion
-    camera.position.set(_wp.x - 3.5, _wp.y - 2, _wp.z + 1.8);
-    camera.lookAt(_wp.x, _wp.y, _wp.z + 0.3);
-  } else if (camMode === 'side') {
-    camera.position.set(_wp.x, _wp.y - 4, _wp.z + 0.8);
-    camera.lookAt(_wp.x, _wp.y, _wp.z + 0.3);
-  } else if (camMode === 'top') {
-    camera.position.set(_wp.x, _wp.y - 0.1, _wp.z + 6);
-    camera.lookAt(_wp.x, _wp.y, _wp.z);
-  }
+// ── Camera ────────────────────────────────────────────────────────────────────
+const _wp=new THREE.Vector3();
+function updateCam(){
+  if(camMode==='free') return;
+  gBike.getWorldPosition(_wp);
+  if(camMode==='follow'){ camera.position.set(_wp.x-3.5,_wp.y-2,_wp.z+1.8); camera.lookAt(_wp.x,_wp.y,_wp.z+0.3); }
+  else if(camMode==='side'){ camera.position.set(_wp.x,_wp.y-4,_wp.z+0.8); camera.lookAt(_wp.x,_wp.y,_wp.z+0.3); }
+  else if(camMode==='top'){ camera.position.set(_wp.x,_wp.y-0.1,_wp.z+6); camera.lookAt(_wp.x,_wp.y,_wp.z); }
 }
 
 // ── Render loop ───────────────────────────────────────────────────────────────
-let lastNow = null;
-
-function animate(now) {
+let last=null;
+function animate(now){
   requestAnimationFrame(animate);
-
-  const dt = lastNow ? Math.min((now - lastNow) / 1000, 0.05) : 0;
-  lastNow = now;
-
-  if (playing && frames) {
-    accumTime += dt * speedMult;
-    const advance = Math.floor(accumTime / FRAME_DT);
-    accumTime -= advance * FRAME_DT;
-
-    frameIdx += advance;
-    if (frameIdx >= frameCount) {
-      if (looping) {
-        frameIdx = frameIdx % frameCount;
-        trailCount = 0;
-        trailGeo.setDrawRange(0, 0);
-      } else {
-        frameIdx = frameCount - 1;
-        playing = false;
-        $('btn-play').textContent = '▶ Play';
-        $('btn-play').classList.remove('active');
-        setStatus('Finished', 'ready');
-        $('status-dot').className = 'ready';
-      }
+  const dt=last?Math.min((now-last)/1000,0.05):0; last=now;
+  if(playing&&frames){
+    acc+=dt*speed;
+    const adv=Math.floor(acc/FDT); acc-=adv*FDT;
+    fi+=adv;
+    if(fi>=frameCount){
+      if(looping){ fi=fi%frameCount; tCount=0; tGeo.setDrawRange(0,0); }
+      else{ fi=frameCount-1; playing=false; $('bplay').textContent='▶ Play'; $('bplay').classList.remove('on'); setStatus('Finished','ok'); }
     }
-
-    if (frames) applyFrame(frameIdx);
-    updateScrubber();
+    applyFrame(fi); updateLabel();
   }
-
-  updateCamera();
-  if (camMode !== 'free') {
-    // Don't let OrbitControls fight the scripted camera
-    controls.target.copy(_wp);
-  }
-  controls.update();
-  renderer.render(scene, camera);
+  updateCam();
+  if(camMode!=='free') orbit.target.copy(_wp);
+  orbit.update();
+  renderer.render(scene,camera);
 }
 
 // ── Resize ────────────────────────────────────────────────────────────────────
-function resize() {
-  const w = $('canvas-wrap').clientWidth;
-  const h = $('canvas-wrap').clientHeight;
-  renderer.setSize(w, h, false);
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
+function resize(){
+  const w=$('cw').clientWidth, h=$('cw').clientHeight;
+  renderer.setSize(w,h,false);
+  camera.aspect=w/h; camera.updateProjectionMatrix();
 }
-window.addEventListener('resize', resize);
-resize();
+window.addEventListener('resize',resize); resize();
 
 // ── UI ────────────────────────────────────────────────────────────────────────
-$('btn-play').addEventListener('click', () => {
-  if (frameIdx >= frameCount - 1 && !looping) frameIdx = 0;
-  playing = !playing;
-  $('btn-play').textContent = playing ? '⏸ Pause' : '▶ Play';
-  $('btn-play').classList.toggle('active', playing);
-  setStatus(playing ? 'Playing…' : 'Paused', playing ? 'playing' : 'ready');
+$('bplay').addEventListener('click',()=>{
+  if(fi>=frameCount-1&&!looping) fi=0;
+  playing=!playing;
+  $('bplay').textContent=playing?'⏸ Pause':'▶ Play';
+  $('bplay').classList.toggle('on',playing);
+  setStatus(playing?'Playing…':'Paused',playing?'play':'ok');
 });
-
-$('btn-reset').addEventListener('click', () => {
-  frameIdx = 0;
-  trailCount = 0;
-  trailGeo.setDrawRange(0, 0);
-  if (frames) applyFrame(0);
-  updateScrubber();
+$('breset').addEventListener('click',()=>{
+  fi=0; tCount=0; tGeo.setDrawRange(0,0);
+  applyFrame(0); updateLabel();
 });
-
-$('scrubber').addEventListener('input', e => {
-  frameIdx = parseInt(e.target.value);
-  if (frames) applyFrame(frameIdx);
-  updateScrubber();
+$('scrub').addEventListener('input',e=>{ fi=+e.target.value; applyFrame(fi); updateLabel(); });
+$('bspeed').addEventListener('change',e=>{ speed=+e.target.value; });
+$('bcam').addEventListener('change',e=>{
+  camMode=e.target.value;
+  orbit.enabled=(camMode==='free');
+  if(camMode==='free'){ camera.position.set(5,-5,3); orbit.target.set(1.2,0,0.3); }
 });
-
-$('speed-select').addEventListener('change', e => {
-  speedMult = parseFloat(e.target.value);
-});
-
-$('cam-select').addEventListener('change', e => {
-  camMode = e.target.value;
-  controls.enabled = (camMode === 'free');
-  if (camMode === 'free') {
-    camera.position.set(5, -5, 3);
-    controls.target.set(1.2, 0, 0.3);
-  }
-});
-
-$('btn-loop').addEventListener('click', () => {
-  looping = !looping;
-  $('btn-loop').classList.toggle('active', looping);
-});
-
-$('btn-wire').addEventListener('click', () => {
-  wireframe = !wireframe;
-  sceneRoot.traverse(o => {
-    if (o.isMesh && o.material) o.material.wireframe = wireframe;
-  });
-  $('btn-wire').classList.toggle('active', wireframe);
-});
-
-$('btn-trail').addEventListener('click', () => {
-  trailEnabled = !trailEnabled;
-  trailLine.visible = trailEnabled;
-  $('btn-trail').classList.toggle('active', trailEnabled);
-  if (!trailEnabled) { trailCount = 0; trailGeo.setDrawRange(0, 0); }
+$('bloop').addEventListener('click',()=>{ looping=!looping; $('bloop').classList.toggle('on',looping); });
+$('bwire').addEventListener('click',()=>{
+  wire=!wire;
+  root.traverse(o=>{ if(o.isMesh) o.material.wireframe=wire; });
+  $('bwire').classList.toggle('on',wire);
 });
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
-requestAnimationFrame(animate);  // start render loop immediately
-
-(async () => {
-  try {
-    await loadTrajectory();
-    applyFrame(0);
-    updateScrubber();
-
-    ['btn-play','btn-reset','scrubber','speed-select',
-     'cam-select','btn-wire','btn-trail'].forEach(id => {
-      $(id).disabled = false;
-    });
-
-    $('overlay').classList.add('hidden');
-    setStatus('Ready — ' + frameCount + ' frames', 'ready');
-  } catch(e) {
-    $('load-msg').textContent = 'Error: ' + e.message;
-    setStatus('Load failed', 'error');
-    console.error(e);
-  }
-})();
+requestAnimationFrame(animate);
+try {
+  $('omsg').textContent='Decoding…';
+  decodeTrajectory();
+  applyFrame(0); updateLabel();
+  ['bplay','breset','scrub','bspeed','bcam','bwire'].forEach(id=>$(id).disabled=false);
+  $('ov').classList.add('hide');
+  setStatus('Ready — '+frameCount+' frames','ok');
+} catch(e) {
+  $('omsg').textContent='Error: '+e.message;
+  setStatus('Error','err');
+  console.error(e);
+}
 </script>
 </body>
 </html>
