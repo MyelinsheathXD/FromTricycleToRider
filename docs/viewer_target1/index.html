@@ -408,9 +408,9 @@ gRW.add(mkEllipsoid(0.30,0.025,0.30,0x333333,0.8,0.0));
 
 // CoM shifter rgba="0.9 0.3 0.1"
 var gCoM = new THREE.Group(); gCoM.position.set(0.12,0,0.56); gBike.add(gCoM);
-  // mocap_pos: target sphere world position (offsets 12,13,14)
-  gTarget.position.set(frames[o+12], frames[o+13], frames[o+14]);
-  gTargetRing.position.set(frames[o+12], frames[o+13], 0.01);
+
+
+
 gCoM.add(mkBox(0.07,0.07,0.07,0xe64d1a,0.3,0.4));
 
 // Trail
@@ -486,6 +486,9 @@ function applyFrame(i){
   gFront.quaternion.setFromAxisAngle(steerAx,frames[o+8]);
   gFW.rotation.set(0,frames[o+9],0);
   gCoM.position.set(0.12,frames[o+11],0.56);
+  // Target sphere: mocap_pos stored at indices 12,13,14
+  gTarget.position.set(frames[o+12], frames[o+13], frames[o+14]);
+  gTargetRing.position.set(frames[o+12], frames[o+13], 0.01);
   gBike.getWorldPosition(_wp);
   var b=(tCount%TMAX)*3;
   tPos[b]=_wp.x; tPos[b+1]=_wp.y; tPos[b+2]=0.01;
