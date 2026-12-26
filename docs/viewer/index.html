@@ -362,45 +362,26 @@ sceneRoot.add(trailLine);
 let trailCount = 0;
 let trailEnabled = true;
 
-// ── Trajectory data ───────────────────────────────────────────────────────────
-// Binary format (from trajectory_recorder.h):
-//   [0..3]   int32  state_size  (= 87)
-//   [4..11]  uint64 frame_count (= 2446)
-//   [12..]   frame_count × state_size × float64
-//
-// mjSTATE_INTEGRATION field order (bit-flag order, lowest bit first):
-//   time(1), qpos(nq=11), qvel(nv=10), act(na=0),
-//   warmstart(nv=10), ctrl(nu=3), qfrc_applied(nv=10), xfrc_applied(nbody*6)
-//
-// nbody = worldbody(1) + bicycle_0(1) + front_assembly(1) + handlebar(1) +
-//         front_wheel(1) + rear_wheel(1) + com_shifter(1) = 7
-// xfrc_applied = 7*6 = 42
-// total = 1+11+10+0+10+3+10+42 = 87 ✓
-//
-// Offsets into one frame (doubles):
-const OFF_TIME  = 0;
-const OFF_QPOS  = 1;   // 11 values: [px,py,pz, qw,qx,qy,qz, rear_spin, steer, front_spin, com_shift]
-// qpos[0..2] = bicycle position xyz
-// qpos[3..6] = bicycle quaternion w,x,y,z
-// qpos[7]    = rear_spin
-// qpos[8]    = steer angle
-// qpos[9]    = front_spin
-// qpos[10]   = com_shift (slide joint, lateral)
+// New compact layout per frame (Float32, 12 values):
+// [0]=time [1]=px [2]=py [3]=pz [4]=qw [5]=qx [6]=qy [7]=qz
+// [8]=rearSpin [9]=steer [10]=frontSpin [11]=comShift
+const OFF_TIME = 0;
+const OFF_QPOS = 1;
 
 let frames = null;   // Float64Array view over all frame data
 let frameCount = 0;
 let stateSize = 0;
 
 async function loadTrajectory() {
-  // Decode base64 → ArrayBuffer with no JS loops.
-  // fetch() a data: URI hands the decode off to the browser's C++ network stack.
-  const dataURI = 'data:application/octet-stream;base64,' + TRAJECTORY_B64;
-  const buf = await (await fetch(dataURI)).arrayBuffer();
-
-  const header = new DataView(buf);
-  stateSize  = header.getInt32(0, true);
-  frameCount = Number(header.getBigInt64(4, true));
-  frames = new Float64Array(buf, 12, frameCount * stateSize);
+  // atob on 153 KB string — synchronous, no fetch, works on file://
+  // TRAJ_B64 contains only time + qpos[0..10] as Float32, 12 values per frame
+  const binary = atob(TRAJ_B64);
+  const buf = new ArrayBuffer(binary.length);
+  const u8  = new Uint8Array(buf);
+  for (let i = 0; i < binary.length; i++) u8[i] = binary.charCodeAt(i);
+  frames     = new Float32Array(buf);
+  frameCount = TRAJ_FRAMES;
+  stateSize  = 12; // time + 11 qpos values
 }
 
 // ── Playback state ────────────────────────────────────────────────────────────
@@ -415,23 +396,22 @@ let wireframe = false;
 const FRAME_DT = 0.001;
 let accumTime = 0;
 
-function getDouble(fi, offset) {
+function getVal(fi, offset) {
   return frames[fi * stateSize + offset];
 }
 
 function applyFrame(fi) {
-  // qpos starts at offset OFF_QPOS = 1
-  const px = getDouble(fi, OFF_QPOS + 0);
-  const py = getDouble(fi, OFF_QPOS + 1);
-  const pz = getDouble(fi, OFF_QPOS + 2);
-  const qw = getDouble(fi, OFF_QPOS + 3);
-  const qx = getDouble(fi, OFF_QPOS + 4);
-  const qy = getDouble(fi, OFF_QPOS + 5);
-  const qz = getDouble(fi, OFF_QPOS + 6);
-  const rearSpin  = getDouble(fi, OFF_QPOS + 7);
-  const steer     = getDouble(fi, OFF_QPOS + 8);
-  const frontSpin = getDouble(fi, OFF_QPOS + 9);
-  const comShift  = getDouble(fi, OFF_QPOS + 10);
+  const px = getVal(fi, 1);
+  const py = getVal(fi, 2);
+  const pz = getVal(fi, 3);
+  const qw = getVal(fi, 4);
+  const qx = getVal(fi, 5);
+  const qy = getVal(fi, 6);
+  const qz = getVal(fi, 7);
+  const rearSpin  = getVal(fi, 8);
+  const steer     = getVal(fi, 9);
+  const frontSpin = getVal(fi, 10);
+  const comShift  = getVal(fi, 11);
 
   // Bicycle body pose (freejoint)
   gBicycle.position.set(px, py, pz);
@@ -469,9 +449,8 @@ function applyFrame(fi) {
 }
 
 function updateScrubber() {
-  const s = $('scrubber');
-  s.value = frameIdx;
-  const t = getDouble(frameIdx, OFF_TIME).toFixed(3);
+  $('scrubber').value = frameIdx;
+  const t = getVal(frameIdx, OFF_TIME).toFixed(3);
   $('time-label').textContent = `t = ${t} s   ( ${frameIdx} / ${frameCount} )`;
 }
 
