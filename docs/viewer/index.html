@@ -70,7 +70,7 @@
   <label>Camera</label>
   <select id="bcam" disabled>
     <option value="free">Free orbit</option>
-    <option value="follow">Follow</option>
+    <option value="follow" selected>Follow</option>
     <option value="side">Side</option>
     <option value="top">Top</option>
   </select>
@@ -245,105 +245,158 @@ const renderer = new THREE.WebGLRenderer({ canvas: $('cv'), antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
 
+// MuJoCo sky: gradient from rgb1(.3 .5 .7) at horizon to rgb2(0 0 0) at zenith
 const scene  = new THREE.Scene();
-scene.background = new THREE.Color(0x111820);
-scene.fog = new THREE.FogExp2(0x111820, 0.025);
+scene.background = new THREE.Color(0x4d7fa6);  // .3 .5 .7 horizon colour
+scene.fog = new THREE.Fog(0x4d7fa6, 18, 45);   // linear fog matching sky colour
 
 const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 200);
-camera.position.set(-3, -4, 2.5);  // behind, to side, and up in Z-up space
-camera.up.set(0, 0, 1);            // Z is up
+camera.position.set(-3, -4, 2.5);
+camera.up.set(0, 0, 1);
 
 const orbit = new THREE.OrbitControls(camera, $('cv'));
-orbit.target.set(1.2, 0, 0.3);  // Z-up: target is at bicycle start position
+orbit.target.set(1.2, 0, 0.3);
 orbit.enableDamping = true;
 
-// Lights
-scene.add(new THREE.AmbientLight(0xffffff, 0.45));
-const sun = new THREE.DirectionalLight(0xffffff, 1.1);
-sun.position.set(6, -8, 10);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.camera.near=0.5; sun.shadow.camera.far=50;
-sun.shadow.camera.left=-8; sun.shadow.camera.right=8;
-sun.shadow.camera.top=8; sun.shadow.camera.bottom=-8;
-scene.add(sun);
-const fill = new THREE.DirectionalLight(0x8899ff, 0.25);
-fill.position.set(-5,5,3); scene.add(fill);
+// ── Lighting — matches MuJoCo defaults ───────────────────────────────────────
+// MuJoCo headlight: white diffuse on the camera/world
+const headlight = new THREE.DirectionalLight(0xffffff, 0.8);
+headlight.position.set(0, -6, 4);  // matches XML spotlight pos="0 -6 4"
+headlight.castShadow = true;
+headlight.shadow.mapSize.set(2048, 2048);
+headlight.shadow.camera.near = 0.5; headlight.shadow.camera.far = 40;
+headlight.shadow.camera.left = -6; headlight.shadow.camera.right = 6;
+headlight.shadow.camera.top  =  6; headlight.shadow.camera.bottom = -6;
+scene.add(headlight);
+
+// MuJoCo ambient: soft fill so shadows aren't totally black
+scene.add(new THREE.AmbientLight(0xffffff, 0.35));
+
+// MuJoCo top light on bike body — a point light that follows the bike
+const bikeLight = new THREE.PointLight(0xffffff, 0.6, 8);
+bikeLight.position.set(0, 0, 2);  // above the bike, matches <light pos="0 0 2" mode="trackcom"/>
+
+// Fill from the side (MuJoCo diffuse = .8 .8 .8 on the spotlight)
+const fillLight = new THREE.DirectionalLight(0xddddff, 0.3);
+fillLight.position.set(-4, 2, 3);
+scene.add(fillLight);
 
 // Scene root: NO rotation — we work in MuJoCo Z-up space throughout.
 // Three.js camera is set up with Z-up explicitly.
 const root = new THREE.Group();
 scene.add(root);
 
-// Floor (XY plane = ground in Z-up)
+// ── Floor — MuJoCo checker material ──────────────────────────────────────────
+// MuJoCo: rgb1=".1 .2 .3" rgb2=".2 .3 .4" reflectance=".2" texrepeat="1 1"
+// We approximate with a checkerboard texture generated on a canvas
+const checker = (function(){
+  const size = 512;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = size;
+  const cx = cv.getContext('2d');
+  const c1 = '#1a3348', c2 = '#2d4f63'; // rgb1 and rgb2 as hex
+  const sq = size / 16; // 16x16 tiles like MuJoCo texrepeat
+  for(let r=0;r<16;r++) for(let c=0;c<16;c++){
+    cx.fillStyle = (r+c)%2===0 ? c1 : c2;
+    cx.fillRect(c*sq, r*sq, sq, sq);
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(8, 8);
+  return t;
+})();
+
 const floor = new THREE.Mesh(
-  new THREE.PlaneGeometry(60,60),
-  new THREE.MeshStandardMaterial({color:0x0e1a24,roughness:0.95,metalness:0})
+  new THREE.PlaneGeometry(60, 60),
+  new THREE.MeshStandardMaterial({
+    map: checker,
+    roughness: 0.85,
+    metalness: 0.0,
+    envMapIntensity: 0.2  // subtle reflectance like MuJoCo reflectance=".2"
+  })
 );
 floor.receiveShadow = true;
 root.add(floor);
 
-// Grid on XY plane (Z-up ground)
-const grid = new THREE.GridHelper(60,120,0x1e3040,0x192530);
-grid.rotation.x = Math.PI/2;  // GridHelper is XZ by default, rotate to XY
+// Thin grid lines on top of the checker (MuJoCo has visible grid lines)
+const grid = new THREE.GridHelper(60, 30, 0x0d1f2d, 0x0d1f2d);
+grid.rotation.x = Math.PI/2;
+grid.material.transparent = true;
+grid.material.opacity = 0.3;
 root.add(grid);
 
-// ── Geometry helpers ──────────────────────────────────────────────────────────
-function mkMat(hex){ return new THREE.MeshStandardMaterial({color:hex,roughness:0.55,metalness:0.25}); }
+// ── Geometry helpers — MuJoCo-style materials ─────────────────────────────────
+// MuJoCo uses smooth phong shading with no texture, moderate specularity
+function mkMat(hex, rough, metal){
+  return new THREE.MeshStandardMaterial({
+    color: hex,
+    roughness: rough !== undefined ? rough : 0.4,
+    metalness: metal !== undefined ? metal : 0.3
+  });
+}
 
-function mkCapsule(ft, r, hex){
+function mkCapsule(ft, r, hex, rough, metal){
   const a=new THREE.Vector3(ft[0],ft[1],ft[2]);
   const b=new THREE.Vector3(ft[3],ft[4],ft[5]);
   const len=a.distanceTo(b);
-  const m=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,6,12), mkMat(hex));
-  m.castShadow=true;
+  const m=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,8,16), mkMat(hex,rough,metal));
+  m.castShadow=true; m.receiveShadow=true;
   m.position.addVectors(a,b).multiplyScalar(0.5);
   m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), new THREE.Vector3().subVectors(b,a).normalize());
   return m;
 }
-function mkEllipsoid(rx,ry,rz,hex){
-  const m=new THREE.Mesh(new THREE.SphereGeometry(1,28,20), mkMat(hex));
-  m.scale.set(rx,ry,rz); m.castShadow=true; return m;
+function mkEllipsoid(rx,ry,rz,hex,rough,metal){
+  const m=new THREE.Mesh(new THREE.SphereGeometry(1,32,24), mkMat(hex,rough,metal));
+  m.scale.set(rx,ry,rz); m.castShadow=true; m.receiveShadow=true; return m;
 }
-function mkBox(hx,hy,hz,hex){
-  const m=new THREE.Mesh(new THREE.BoxGeometry(hx*2,hy*2,hz*2), mkMat(hex));
-  m.castShadow=true; return m;
+function mkBox(hx,hy,hz,hex,rough,metal){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(hx*2,hy*2,hz*2), mkMat(hex,rough,metal));
+  m.castShadow=true; m.receiveShadow=true; return m;
 }
 
 // ── Bicycle scene graph (mirrors BiCycleStable1.xml) ─────────────────────────
 const gBike = new THREE.Group(); root.add(gBike);
 
-// Frame
-[
-  [[-0.314,0,0,   0.08,0,-0.02], 0.025, 0x2a76cc],
-  [[-0.314,0,0,  -0.02,0, 0.42], 0.022, 0x2a76cc],
-  [[ 0.08, 0,-0.02,-0.02,0,0.42],0.028, 0x2a76cc],
-  [[ 0.08, 0,-0.02, 0.50,0,0.38],0.030, 0x2a76cc],
-  [[-0.02, 0, 0.42, 0.43,0,0.48],0.028, 0x2a76cc],
-  [[ 0.43, 0, 0.48, 0.51,0,0.35],0.032, 0x2a76cc],
-].forEach(([ft,r,c])=>gBike.add(mkCapsule(ft,r,c)));
+// Bike-mounted point light — matches <light pos="0 0 2" mode="trackcom"/>
+gBike.add(bikeLight);  // moves with the bike automatically
+bikeLight.position.set(0, 0, 2);
 
-// Front assembly (steered)
+// Frame tubes — rgba="0.15 0.45 0.75 1" → 0x2673bf, slightly metallic
+const frameHex = 0x2673bf;
+[
+  [[-0.314,0,0,   0.08,0,-0.02], 0.025],
+  [[-0.314,0,0,  -0.02,0, 0.42], 0.022],
+  [[ 0.08, 0,-0.02,-0.02,0,0.42],0.028],
+  [[ 0.08, 0,-0.02, 0.50,0,0.38],0.030],
+  [[-0.02, 0, 0.42, 0.43,0,0.48],0.028],
+  [[ 0.43, 0, 0.48, 0.51,0,0.35],0.032],
+].forEach(([ft,r])=>gBike.add(mkCapsule(ft, r, frameHex, 0.3, 0.5)));
+
+// Front assembly — fork rgba="0.8 0.8 0.8 1" → silver, metallic
 const gFront = new THREE.Group();
 gFront.position.set(0.51,0,0.35);
 gBike.add(gFront);
-gFront.add(mkCapsule([-0.02,0,0.14,0.04,0,-0.35],0.025,0xcccccc));
-const gBar = new THREE.Group(); gBar.position.set(-0.02,0,0.15); gFront.add(gBar);
-gBar.add(mkCapsule([0,0,-0.02,0.04,0,0.02],0.018,0xaaaaaa));
-gBar.add(mkCapsule([0.04,-0.22,0.02,0.04,0.22,0.02],0.016,0xbbbbbb));
+gFront.add(mkCapsule([-0.02,0,0.14,0.04,0,-0.35], 0.025, 0xcccccc, 0.2, 0.7));
 
-// Front wheel
+// Handlebar
+const gBar = new THREE.Group(); gBar.position.set(-0.02,0,0.15); gFront.add(gBar);
+gBar.add(mkCapsule([0,0,-0.02,0.04,0,0.02],     0.018, 0xaaaaaa, 0.2, 0.7));
+gBar.add(mkCapsule([0.04,-0.22,0.02,0.04,0.22,0.02], 0.016, 0xbbbbbb, 0.2, 0.7));
+
+// Front wheel — rgba="0.2 0.2 0.2 1" → dark rubber, low metalness
 const gFW = new THREE.Group(); gFW.position.set(0.04,0,-0.35); gFront.add(gFW);
-gFW.add(mkEllipsoid(0.30,0.025,0.30,0x222222));
+gFW.add(mkEllipsoid(0.30, 0.025, 0.30, 0x333333, 0.8, 0.0));
 
 // Rear wheel
 const gRW = new THREE.Group(); gRW.position.set(-0.314,0,0); gBike.add(gRW);
-gRW.add(mkEllipsoid(0.30,0.025,0.30,0x222222));
+gRW.add(mkEllipsoid(0.30, 0.025, 0.30, 0x333333, 0.8, 0.0));
 
-// CoM shifter
+// CoM shifter — rgba="0.9 0.3 0.1 1" → orange, slightly metallic
 const gCoM = new THREE.Group(); gCoM.position.set(0.12,0,0.56); gBike.add(gCoM);
-gCoM.add(mkBox(0.07,0.07,0.07,0xe84d10));
+gCoM.add(mkBox(0.07, 0.07, 0.07, 0xe64d1a, 0.3, 0.4));
 
 // Trail
 const TMAX=800;
@@ -387,7 +440,7 @@ function decodeTrajectory(){
 }
 
 // ── Playback ──────────────────────────────────────────────────────────────────
-let fi=0, playing=false, looping=true, speed=1, camMode='free', wire=false;
+let fi=0, playing=false, looping=true, speed=1, camMode='follow', wire=false;
 const FDT=0.001;
 let acc=0;
 const steerAx = new THREE.Vector3(-0.24,0,0.97).normalize();
@@ -505,7 +558,15 @@ try {
   applyFrame(0); updateLabel();
   ['bplay','breset','scrub','bspeed','bcam','bwire'].forEach(id=>$(id).disabled=false);
   $('ov').classList.add('hide');
-  setStatus('Ready — '+frameCount+' frames','ok');
+
+  // Default: follow camera — disable orbit
+  orbit.enabled = false;
+
+  // Autoplay
+  playing = true;
+  $('bplay').textContent = '⏸ Pause';
+  $('bplay').classList.add('on');
+  setStatus('Playing — '+frameCount+' frames','play');
 } catch(e) {
   $('omsg').textContent='Error: '+e.message;
   setStatus('Error','err');
