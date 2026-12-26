@@ -1,4 +1,4 @@
-<mujoco model="TricycleTargetTracking">
+<mujoco model="Tricycle Target Tracking">
   <include file="../common.xml"/>
 
   <size nconmax="500" njmax="2000"/>

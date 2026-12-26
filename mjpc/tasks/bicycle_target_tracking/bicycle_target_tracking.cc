@@ -58,7 +58,7 @@ std::string BicycleTargetTracking::XmlPath2() const {
 }
 
 std::string BicycleTargetTracking::Name() const {
-  return "BicycleTargetTracking";
+  return "Bicycle Target Tracking";
 }
 
 void BicycleTargetTracking::ResidualFn::Residual(const mjModel* model,

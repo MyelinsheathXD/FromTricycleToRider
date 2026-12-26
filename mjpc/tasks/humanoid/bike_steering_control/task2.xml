@@ -1,4 +1,4 @@
-<mujoco model="Humanoid TrackBike2">
+<mujoco model="Humanoid Bike Steering Control">
   <include file="../../common.xml"/>
   <include file="bike_steering_control.xml" />
   <size memory="400K" nuserdata="40"/>

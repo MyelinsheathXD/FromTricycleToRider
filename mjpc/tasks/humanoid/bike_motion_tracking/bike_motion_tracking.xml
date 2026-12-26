@@ -1,4 +1,4 @@
-<mujoco model="Humanoid_FreeBike">
+<mujoco model="Humanoid Bike Motion Tracking Model">
 
   <statistic extent="1.8" center="0 0 0.75"/>
 

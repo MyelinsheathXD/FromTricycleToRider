@@ -1,4 +1,4 @@
-<mujoco model="Humanoid Track2">
+<mujoco model="Humanoid Motion Tracking">
   <include file="../../common.xml"/>
   <include file="../humanoid2.xml" />
   <size memory="400K"  nuserdata="40"/>

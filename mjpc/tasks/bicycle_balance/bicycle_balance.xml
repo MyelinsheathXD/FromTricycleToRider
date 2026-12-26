@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<mujoco model="Bicycle_Lateral_CoM_Shift">
+<mujoco model="Bicycle Balance Model">
 
   <keyframe>
     <!-- 11 DOFs: 7 (bicycle_0 freejoint) + rear_spin + steer + front_spin + com_shift_joint -->

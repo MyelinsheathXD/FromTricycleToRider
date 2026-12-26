@@ -94,7 +94,7 @@ std::string HumanoidMotionTracking::XmlPath() const {
   return GetModelPath("humanoid/motion_tracking/task2.xml");
 }
 std::string HumanoidMotionTracking::Name() const {
-  return "HumanoidMotionTracking";
+  return "Humanoid Motion Tracking";
 }
 
 // ------------- Residuals for humanoid motion_tracking task -------------

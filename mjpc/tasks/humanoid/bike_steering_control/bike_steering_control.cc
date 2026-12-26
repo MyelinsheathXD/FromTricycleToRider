@@ -18,7 +18,9 @@
 
 namespace mjpc::humanoid {
 
-std::string HumanoidBikeSteeringControl::Name() const { return "HumanoidBikeSteeringControl"; }
+std::string HumanoidBikeSteeringControl::Name() const {
+  return "Humanoid Bike Steering Control";
+}
 
 std::string HumanoidBikeSteeringControl::XmlPath() const {
   return GetModelPath("humanoid/bike_steering_control/task2.xml");

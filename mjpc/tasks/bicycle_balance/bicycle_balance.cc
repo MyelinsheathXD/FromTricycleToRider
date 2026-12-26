@@ -47,7 +47,7 @@ std::string BicycleBalance::XmlPath2() const {
 }
 
 std::string BicycleBalance::Name() const {
-  return "BicycleBalance";
+  return "Bicycle Balance";
 }
 
 void BicycleBalance::ResidualFn::Residual(const mjModel* model,

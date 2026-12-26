@@ -1,4 +1,4 @@
-<mujoco model="BicycleBalance">
+<mujoco model="Bicycle Balance">
   <include file="../common.xml"/>
 
   <size nconmax="500" njmax="2000"/>

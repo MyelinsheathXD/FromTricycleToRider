@@ -18,7 +18,9 @@
 
 namespace mjpc::humanoid {
 
-std::string HumanoidBikeMotionTracking::Name() const { return "HumanoidBikeMotionTracking"; }
+std::string HumanoidBikeMotionTracking::Name() const {
+  return "Humanoid Bike Motion Tracking";
+}
 
 std::string HumanoidBikeMotionTracking::XmlPath() const {
   return GetModelPath("humanoid/bike_motion_tracking/task2.xml");

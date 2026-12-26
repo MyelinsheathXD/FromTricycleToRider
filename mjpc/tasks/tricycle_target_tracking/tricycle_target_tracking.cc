@@ -60,7 +60,7 @@ std::string TricycleTargetTracking::XmlPath2() const {
 }
 
 std::string TricycleTargetTracking::Name() const {
-  return "TricycleTargetTracking";
+  return "Tricycle Target Tracking";
 }
 
 void TricycleTargetTracking::ResidualFn::Residual(const mjModel* model,

@@ -1,4 +1,4 @@
-<mujoco model="Humanoid Track">
+<mujoco model="Humanoid Motion Tracking">
   <include file="../../common.xml"/>
   <!-- modified from: https://github.com/google-deepmind/dm_control/blob/main/dm_control/suite/humanoid.xml -->
   <include file="motion_tracking.xml" />
