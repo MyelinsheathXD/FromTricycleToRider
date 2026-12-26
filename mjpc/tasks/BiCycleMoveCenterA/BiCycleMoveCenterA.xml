@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mujoco model="Bicycle_Lateral_CoM_Shift">
+
+  <keyframe>
+    <!-- 11 DOFs: 7 (bicycle_0 freejoint) + rear_spin + steer + front_spin + com_shift_joint -->
+    <key name="home" qpos="1.2 0 0.30 1 0 0 0 0 0 0 0"/>
+    <key name="pose_1" qpos="1.2 0 0.30 1 0 0 0 0 0 0 0"/>
+  </keyframe>
+
+  <compiler coordinate="local"/>
+
+  <option timestep="0.001" gravity="0 0 -9.81"/>
+
+  <visual>
+    <map force="0.1" zfar="30"/>
+    <rgba haze="0.15 0.25 0.35 1"/>
+    <global offwidth="2560" offheight="1440" elevation="-20" azimuth="0"/>
+  </visual>
+
+  <statistic center="1.2 0 0.5" extent="2.5"/>
+
+  <default>
+    <motor ctrlrange="-1 1" ctrllimited="true"/>
+  </default>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1=".3 .5 .7" rgb2="0 0 0" width="32" height="512"/>
+    <texture name="grid" type="2d" builtin="checker" width="512" height="512" rgb1=".1 .2 .3" rgb2=".2 .3 .4"/>
+    <material name="grid" texture="grid" texrepeat="1 1" texuniform="true" reflectance=".2"/>
+  </asset>
+
+  <worldbody>
+    <geom name="floor" size="0 0 .05" type="plane" material="grid" condim="3"/>
+    <light name="spotlight" mode="targetbodycom" target="bicycle_0" diffuse=".8 .8 .8" specular="0.3 0.3 0.3" pos="0 -6 4" cutoff="30"/>
+
+    <body pos="1.2 0 0.30" quat="1 0 0 0" name="bicycle_0">
+      <camera name="third_person" pos="-2.8 0 1.25" xyaxes="0 -1 0 0.38 0 0.92" mode="fixed"/>
+      <camera name="back_world" pos="-3 0 1" xyaxes="0 -1 0 1 0 2" mode="trackcom"/>
+      <camera name="side" pos="0 -3 1" xyaxes="1 0 0 0 1 2" mode="trackcom"/>
+      <site name="chassis_site" pos="0 0 0" size="0.02"/>
+      <light name="top" pos="0 0 2" mode="trackcom"/>
+      <freejoint name="joint_1_1"/>
+
+      <!-- Main Bicycle Frame (strictly single-track) -->
+      <geom name="chainstay" type="capsule" fromto="-0.314 0 0 0.08 0 -0.02" size="0.025" mass="6" contype="1" conaffinity="1" condim="3" friction="1 0.2 0.1" rgba="0.15 0.45 0.75 1"/>
+      <geom name="seatstay" type="capsule" fromto="-0.314 0 0 -0.02 0 0.42" size="0.022" mass="5" contype="1" conaffinity="1" condim="3" friction="1 0.2 0.1" rgba="0.15 0.45 0.75 1"/>
+      <geom name="seattube" type="capsule" fromto="0.08 0 -0.02 -0.02 0 0.42" size="0.028" mass="8" contype="1" conaffinity="1" condim="3" friction="1 0.2 0.1" rgba="0.15 0.45 0.75 1"/>
+      <geom name="downtube" type="capsule" fromto="0.08 0 -0.02 0.50 0 0.38" size="0.030" mass="10" contype="1" conaffinity="1" condim="3" friction="1 0.2 0.1" rgba="0.15 0.45 0.75 1"/>
+      <geom name="toptube" type="capsule" fromto="-0.02 0 0.42 0.48 0 0.46" size="0.028" mass="8" contype="1" conaffinity="1" condim="3" friction="1 0.2 0.1" rgba="0.15 0.45 0.75 1"/>
+      <geom name="headtube" type="capsule" fromto="0.48 0 0.46 0.51 0 0.35" size="0.032" mass="4" contype="1" conaffinity="1" condim="3" friction="1 0.2 0.1" rgba="0.15 0.45 0.75 1"/>
+
+      <!-- Rear Wheel -->
+      <body pos="-0.314 0 0" name="rear_wheel_7">
+        <joint type="hinge" pos="0 0 0" axis="0 1 0" damping="0.08" limited="false" name="rear_spin_12"/>
+        <geom name="rear_wheel_geom" type="ellipsoid" size="0.30 0.025 0.30" mass="10" contype="1" conaffinity="1" condim="3" friction="1.2 0.2 0.1" rgba="0.2 0.2 0.2 1"/>
+      </body>
+
+      <!-- Front Fork, Handlebar, and Front Wheel -->
+      <body pos="0.51 0 0.35" name="front_assembly_8">
+        <joint type="hinge" pos="0 0 0" axis="-0.258819 0 0.9659258" damping="0.35" limited="true" range="-0.85 0.85" name="steer_17"/>
+        <geom name="fork_tube" type="capsule" fromto="0 0 0.15 0.09 0 -0.35" size="0.025" mass="5" contype="1" conaffinity="1" condim="3" friction="1 0.2 0.1" rgba="0.8 0.8 0.8 1"/>
+
+        <body pos="0 0 0.16" name="handlebar_19">
+          <geom name="stem" type="capsule" fromto="0 0 -0.02 0.04 0 0.02" size="0.018" mass="0.4" contype="0" conaffinity="0"/>
+          <geom name="bar" type="capsule" fromto="0.04 -0.22 0.02 0.04 0.22 0.02" size="0.016" mass="0.4" contype="1" conaffinity="1" condim="3"/>
+        </body>
+
+        <body pos="0.09 0 -0.35" name="front_wheel_20">
+          <joint type="hinge" pos="0 0 0" axis="0 1 0" damping="0.08" limited="false" name="front_spin_23"/>
+          <geom name="front_wheel_geom" type="ellipsoid" size="0.30 0.025 0.30" mass="10" contype="1" conaffinity="1" condim="3" friction="1.2 0.2 0.1" rgba="0.2 0.2 0.2 1"/>
+        </body>
+      </body>
+
+      <!-- Lateral rail & CoM Shifter (+/- 0.48m travel above seat) -->
+      <geom name="com_slider_rail" type="capsule" fromto="0.15 -0.48 0.52 0.15 0.48 0.52" size="0.012" mass="0.5" contype="0" conaffinity="0" rgba="0.5 0.5 0.5 1"/>
+
+      <body name="com_shifter" pos="0.15 0 0.52">
+        <joint name="com_shift_joint" type="slide" axis="0 1 0" limited="true" range="-0.48 0.48" damping="35" armature="0.05"/>
+        <geom name="com_shifter_geom" type="box" size="0.07 0.07 0.07" mass="75" contype="0" conaffinity="0" rgba="0.9 0.3 0.1 1"/>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <motor name="rear_drive" joint="rear_spin_12" gear="90" ctrllimited="true" ctrlrange="-1 1"/>
+    <general name="steer_ctrl_29" joint="steer_17" ctrllimited="true" ctrlrange="-1 1" gear="1" dyntype="none" gaintype="fixed" biastype="affine" gainprm="180 0 0 0 0 0 0 0 0 0" biasprm="0 -180 -22 0 0 0 0 0 0 0"/>
+    <motor name="com_shift_drive" joint="com_shift_joint" gear="900" ctrllimited="true" ctrlrange="-1 1"/>
+  </actuator>
+
+</mujoco>

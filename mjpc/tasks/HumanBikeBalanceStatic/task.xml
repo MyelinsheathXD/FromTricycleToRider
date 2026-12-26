@@ -1,0 +1,62 @@
+<mujoco model="HumanBikeBalanceStatic">
+  <include file="../common.xml"/>
+
+  <size nconmax="1000" njmax="4000"/>
+
+  <custom>
+    <!-- agent settings: 2 = iLQG -->
+    <numeric name="agent_planner" data="2" />
+    <numeric name="agent_horizon" data="1.5" />
+    <numeric name="agent_timestep" data="0.001" />
+
+    <!-- iLQG / gradient planner settings -->
+    <numeric name="gradient_spline_points" data="10" />
+
+    <!-- sampling planner fallback settings -->
+    <numeric name="sampling_sample_width" data="0.015" />
+    <numeric name="sampling_control_width" data="0.20" />
+    <numeric name="sampling_spline_points" data="10" />
+    <numeric name="sampling_exploration" data="0.20" />
+
+    <!-- Interactive GUI / Editor sliders: [default, min, max] -->
+    <numeric name="residual_SteerDeg" data="0.0 -70.0 70.0" />
+    <numeric name="residual_RodRollDeg" data="0.0 -45.0 45.0" />
+    <!-- Rider lateral lean angle relative to bicycle frame (-40 to +40 deg) -->
+    <numeric name="residual_HumanLeanDeg" data="0.0 -40.0 40.0" />
+    <!-- Base upper-body target position in bicycle local frame (m) -->
+    <numeric name="residual_UpperBikeX" data="-0.150 -0.450 0.200" />
+    <numeric name="residual_UpperBikeY" data="0.000 -0.250 0.250" />
+    <numeric name="residual_UpperBikeZ" data="1.345 1.050 1.550" />
+    <!-- Child chest orientation offsets on top of HumanLeanDeg (deg) -->
+    <numeric name="residual_ChestRollDeg" data="0.0 -45.0 45.0" />
+    <numeric name="residual_ChestPitchDeg" data="0.0 -45.0 45.0" />
+    <numeric name="residual_ChestYawDeg" data="0.0 -45.0 45.0" />
+
+    <!-- estimator settings -->
+    <numeric name="estimator" data="0" />
+  </custom>
+
+  <sensor>
+    <!-- Single Cost Sensor (dim = 1 steer + 3 upper_pos + 3 upper_rot + 5 bike-plane + 21 joint + 22 ctrl = 55) -->
+    <user name="SteerAndPose" dim="55" user="0 150.0 0.0 600.0"/>
+  </sensor>
+
+  <include file="HumanBikeGroundRollRod.xml" />
+
+  <sensor>
+    <!-- Chassis & torso orientation/position sensors -->
+    <framepos name="chassis_pos" objtype="body" objname="bicycle"/>
+    <framexaxis name="chassis_x" objtype="body" objname="bicycle"/>
+    <frameyaxis name="chassis_y" objtype="body" objname="bicycle"/>
+    <framezaxis name="chassis_up" objtype="body" objname="bicycle"/>
+    <framepos name="torso_track_pos" objtype="site" objname="torso_track_site"/>
+    <framelinvel name="torso_track_vel" objtype="site" objname="torso_track_site"/>
+    <frameangvel name="torso_angvel" objtype="body" objname="torso"/>
+    <frameyaxis name="torso_y" objtype="body" objname="torso"/>
+    <framezaxis name="torso_up" objtype="body" objname="torso"/>
+
+    <!-- Front wheel steering angle (rad) & angular rate (rad/s) -->
+    <jointpos name="steer_angle" joint="steer_joint"/>
+    <jointvel name="steer_vel" joint="steer_joint"/>
+  </sensor>
+</mujoco>

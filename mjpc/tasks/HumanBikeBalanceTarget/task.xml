@@ -1,0 +1,74 @@
+<mujoco model="HumanBikeBalanceTarget">
+  <include file="../common.xml"/>
+
+  <size nconmax="1000" njmax="4000"/>
+
+  <custom>
+    <!-- agent settings: 2 = iLQG -->
+    <numeric name="agent_planner" data="2" />
+    <numeric name="agent_horizon" data="2.2" />
+    <numeric name="agent_timestep" data="0.002" />
+
+    <!-- iLQG / gradient planner settings -->
+    <numeric name="gradient_spline_points" data="14" />
+
+    <!-- sampling planner fallback settings -->
+    <numeric name="sampling_sample_width" data="0.015" />
+    <numeric name="sampling_control_width" data="0.20" />
+    <numeric name="sampling_spline_points" data="12" />
+    <numeric name="sampling_exploration" data="0.20" />
+
+    <!-- Interactive GUI / Editor sliders: [default, min, max] -->
+    <numeric name="residual_TargetSpeed" data="6.5 1.0 16.0" />
+    <numeric name="residual_AutoRespawn" data="1.0 0.0 1.0" />
+    <numeric name="residual_SpawnDist" data="45.0 20.0 120.0" />
+
+    <!-- estimator settings -->
+    <numeric name="estimator" data="0" />
+  </custom>
+
+  <sensor>
+    <!-- Cost sensors MUST be first (total dimension = 2 + 2 + 1 + 2 + 22 = 29) -->
+    <user name="Balance" dim="2" user="0 460.0 0.0 800.0"/>
+    <user name="TargetChase" dim="2" user="0 16.0 0.0 150.0"/>
+    <user name="ForwardSpeed" dim="1" user="0 18.0 0.0 100.0"/>
+    <user name="CoMTrim" dim="2" user="0 4.0 0.0 30.0"/>
+    <user name="ControlEffort" dim="22" user="0 0.15 0.0 10.0"/>
+  </sensor>
+
+  <include file="HumanBikeBalanceTarget.xml" />
+
+  <worldbody>
+    <!-- Draggable Target Sphere (mocap body 0) -->
+    <body name="target" mocap="true" pos="25.0 1.5 0.30">
+      <geom name="target_geom" type="sphere" size="0.25" rgba="0.1 0.9 0.3 0.75" contype="0" conaffinity="0"/>
+    </body>
+  </worldbody>
+
+  <sensor>
+    <!-- Chassis & combined subtree CoM sensors for balance & speed -->
+    <framepos name="chassis_pos" objtype="body" objname="bicycle_0"/>
+    <framezaxis name="chassis_up" objtype="body" objname="bicycle_0"/>
+    <framelinvel name="chassis_vel" objtype="body" objname="bicycle_0"/>
+    <frameangvel name="chassis_angvel" objtype="body" objname="bicycle_0"/>
+    <subtreecom name="bike_com" body="bicycle_0"/>
+    <subtreelinvel name="bike_com_vel" body="bicycle_0"/>
+
+    <!-- Humanoid subtree CoM & torso posture sensors -->
+    <subtreecom name="human_com" body="torso"/>
+    <subtreelinvel name="human_com_vel" body="torso"/>
+    <framezaxis name="torso_up" objtype="body" objname="torso"/>
+
+    <!-- 1 scalar: relative front wheel steering angle (rad) & angular rate (rad/s) -->
+    <jointpos name="steer_angle" joint="steer_17"/>
+    <jointvel name="steer_vel" joint="steer_17"/>
+
+    <!-- 3 x 3D vectors: orthogonal axes of the entire front wheel/fork trunk -->
+    <framexaxis name="front_trunk_x" objtype="body" objname="front_assembly_8"/>
+    <frameyaxis name="front_trunk_y" objtype="body" objname="front_assembly_8"/>
+    <framezaxis name="front_trunk_z" objtype="body" objname="front_assembly_8"/>
+
+    <!-- Front wheel center position -->
+    <framepos name="front_wheel_pos" objtype="body" objname="front_wheel_20"/>
+  </sensor>
+</mujoco>
