@@ -41,9 +41,9 @@
     #overlay {
       position: absolute; inset: 0; display: flex; flex-direction: column;
       align-items: center; justify-content: center; gap: 14px;
-      background: #0d1117; z-index: 10; transition: opacity 0.4s;
+      background: #0d1117; z-index: 10;
     }
-    #overlay.hidden { opacity: 0; pointer-events: none; }
+    #overlay.hidden { display: none; }
     .spinner {
       width: 44px; height: 44px; border: 3px solid #30363d;
       border-top-color: #58a6ff; border-radius: 50%;
@@ -55,7 +55,7 @@
       width: 240px; height: 4px; background: #21262d;
       border-radius: 2px; overflow: hidden;
     }
-    #progress-bar { height: 100%; width: 0%; background: #58a6ff; transition: width 0.2s; }
+    #progress-bar { height: 100%; width: 0%; background: #58a6ff; }
 
     /* Info panel */
     #info {
@@ -391,43 +391,19 @@ let frameCount = 0;
 let stateSize = 0;
 
 async function loadTrajectory() {
-  $('load-msg').textContent = 'Fetching trajectory binary…';
-  setProgress(5);
+  $('load-msg').textContent = 'Loading trajectory…';
 
   const resp = await fetch('./models/trajectory.bin');
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
 
-  // Stream with progress
-  const contentLength = resp.headers.get('content-length');
-  const total = contentLength ? parseInt(contentLength) : 0;
-  const reader = resp.body.getReader();
-  const chunks = [];
-  let received = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value);
-    received += value.length;
-    if (total) setProgress(5 + 85 * received / total);
-  }
-
-  $('load-msg').textContent = 'Parsing…';
-  setProgress(92);
-
-  // Assemble
-  const buf = new ArrayBuffer(received);
-  const view = new Uint8Array(buf);
-  let offset = 0;
-  for (const chunk of chunks) { view.set(chunk, offset); offset += chunk.length; }
+  // Single call — no streaming loop, no chunk assembly overhead
+  const buf = await resp.arrayBuffer();
 
   const header = new DataView(buf);
-  stateSize  = header.getInt32(0, true);        // int32, little-endian
-  frameCount = Number(header.getBigInt64(4, true)); // size_t (8 bytes), little-endian
+  stateSize  = header.getInt32(0, true);
+  frameCount = Number(header.getBigInt64(4, true));
 
-  // All frame data as a flat Float64Array starting at byte 12
   frames = new Float64Array(buf, 12, frameCount * stateSize);
-
-  setProgress(100);
 }
 
 // ── Playback state ────────────────────────────────────────────────────────────
