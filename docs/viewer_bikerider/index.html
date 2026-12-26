@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bike Rider Viewer</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0d1117;color:#e6edf3;font:13px 'Segoe UI',system-ui,sans-serif;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+  #view{flex:1;position:relative;min-height:0}
+  canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+  #msg{position:absolute;top:10px;left:12px;color:#8b949e;white-space:pre-line;pointer-events:none}
+  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:8px 14px;background:#161b22;border-top:1px solid #30363d}
+  button,select{background:#21262d;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:4px 12px;cursor:pointer}
+  #scrub{flex:1;min-width:160px}
+  #time{font-variant-numeric:tabular-nums;color:#8b949e}
+</style>
+</head>
+<body>
+<div id="view"><canvas id="cv"></canvas><div id="msg"></div></div>
+<div class="bar"><input type="range" id="scrub" min="0" value="0" step="0.001"><span id="time"></span></div>
+<div class="bar">
+  <button id="play">Pause</button><button id="reset">Reset</button>
+  <label>Speed <select id="speed"><option>0.1</option><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option><option>4</option></select></label>
+  <label>Camera <select id="cam"><option value="follow">Follow</option><option value="chase">Chase</option><option value="top">Top</option><option value="free">Free</option></select></label>
+  <label><input type="checkbox" id="loop" checked> Loop</label>
+  <label><input type="checkbox" id="trail" checked> Trail</label>
+  <label><input type="checkbox" id="refs"> Reference markers</label>
+  <label><input type="checkbox" id="wire"> Wireframe</label>
+</div>
+
+<script src="lib/three.min.js"></script>
+<script src="models/trajectory_data.js"></script>
+<script>
+(function () {
+'use strict';
+const $ = id => document.getElementById(id);
+if (typeof THREE === 'undefined') { $('msg').textContent = 'lib/three.min.js is missing.'; return; }
+if (typeof TRAJ_B64 === 'undefined') { $('msg').textContent = 'models/trajectory_data.js is missing. Run build.bat first.'; return; }
+
+// ---- decode -----------------------------------------------------------------
+const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const data = new Float32Array(bytes(TRAJ_B64).buffer);
+const xml = new DOMParser().parseFromString(new TextDecoder().decode(bytes(TRAJ_XML_B64)), 'text/xml');
+const N = TRAJ_FRAMES, STRIDE = 1 + TRAJ_NQ + 3 * TRAJ_NMOCAP;
+const timeAt = i => data[i * STRIDE];
+const T0 = timeAt(0), T1 = timeAt(N - 1);
+
+// ---- scene ------------------------------------------------------------------
+const renderer = new THREE.WebGLRenderer({ canvas: $('cv'), antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x263d59);
+scene.fog = new THREE.Fog(0x263d59, 15, 45);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 200);
+camera.up.set(0, 0, 1);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x334455, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.8);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 0.5, far: 20 });
+scene.add(sun, sun.target);
+
+// checker floor, 1 m squares
+const tc = document.createElement('canvas'); tc.width = tc.height = 128;
+const g = tc.getContext('2d');
+g.fillStyle = '#1a3348'; g.fillRect(0, 0, 128, 128);
+g.fillStyle = '#334f63'; g.fillRect(0, 0, 64, 64); g.fillRect(64, 64, 64, 64);
+const tex = new THREE.CanvasTexture(tc);
+tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(50, 50);
+tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 }));
+floor.receiveShadow = true;
+scene.add(floor);
+
+// ---- build model from MJCF --------------------------------------------------
+const BODY_COLOR = 0x8e44ad;   // purple; change this to recolour the rider
+
+// <asset> materials give the bicycle its colours
+const materials = {};
+for (const m of xml.querySelectorAll('asset > material')) materials[m.getAttribute('name')] = m.getAttribute('rgba');
+
+// <default> classes: collect each class's attributes, inheriting from its parent
+const classes = { main: {} };
+function readDefaults(el, inherited) {
+  const own = {};
+  for (const tag in inherited) own[tag] = { ...inherited[tag] };
+  for (const c of el.children) if (c.tagName !== 'default') {
+    own[c.tagName] = own[c.tagName] || {};
+    for (const a of c.attributes) own[c.tagName][a.name] = a.value;
+  }
+  classes[el.getAttribute('class') || 'main'] = own;
+  for (const c of el.children) if (c.tagName === 'default') readDefaults(c, own);
+}
+for (const d of xml.querySelectorAll('mujoco > default')) readDefaults(d, classes.main);
+function withDefaults(el, childclass) {
+  const cls = classes[el.getAttribute('class') || childclass || 'main'] || {};
+  const out = el.cloneNode(false);
+  const d = cls[el.tagName] || {};
+  for (const a in d) if (!out.hasAttribute(a)) out.setAttribute(a, d[a]);
+  return out;
+}
+
+const nums = (el, name, def) => el.hasAttribute(name) ? el.getAttribute(name).trim().split(/\s+/).map(Number) : def;
+const V = a => new THREE.Vector3(a[0], a[1], a[2]);
+const degrees = !Array.from(xml.querySelectorAll('compiler')).some(c => c.getAttribute('angle') === 'radian');
+
+function orientation(el) {
+  if (el.hasAttribute('zaxis')) return new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), V(nums(el, 'zaxis')).normalize());
+  if (el.hasAttribute('quat')) { const q = nums(el, 'quat'); return new THREE.Quaternion(q[1], q[2], q[3], q[0]).normalize(); }
+  const e = nums(el, 'euler', [0, 0, 0]).map(v => degrees ? v * Math.PI / 180 : v);
+  return new THREE.Quaternion().setFromEuler(new THREE.Euler(e[0], e[1], e[2], 'XYZ'));
+}
+
+function material(el) {
+  const rgba = el.getAttribute('rgba') || materials[el.getAttribute('material')];
+  const color = new THREE.Color(BODY_COLOR);
+  if (rgba) { const c = rgba.trim().split(/\s+/).map(Number); color.setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace); }
+  return new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.15 });
+}
+
+function makeGeom(el) {
+  const type = el.getAttribute('type') || 'sphere';
+  const s = nums(el, 'size', [0.05]);
+  const ft = nums(el, 'fromto', null);
+  let pos = V(nums(el, 'pos', [0, 0, 0])), quat = orientation(el), half = s[1], geo;
+  if (ft) {
+    const a = V(ft.slice(0, 3)), b = V(ft.slice(3, 6)), d = b.clone().sub(a);
+    pos = a.add(b).multiplyScalar(0.5); half = d.length() / 2;
+    quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.normalize());
+  }
+  if (type === 'capsule') geo = new THREE.CapsuleGeometry(s[0], 2 * half, 8, 16).rotateX(Math.PI / 2);
+  else if (type === 'cylinder') geo = new THREE.CylinderGeometry(s[0], s[0], 2 * half, 32).rotateX(Math.PI / 2);
+  else if (type === 'box') geo = new THREE.BoxGeometry(2 * s[0], 2 * s[1], 2 * s[2]);
+  else if (type === 'sphere') geo = new THREE.SphereGeometry(s[0], 24, 16);
+  else if (type === 'ellipsoid') geo = new THREE.SphereGeometry(1, 32, 24).scale(s[0], s[1], s[2]);
+  else { console.warn('Unsupported geom type skipped:', type); return null; }
+  // MuJoCo draws tyre and rim as solid discs, which hide the spokes: draw them as rings
+  const name = el.getAttribute('name') || '';
+  if (/tire$/.test(name)) geo = new THREE.TorusGeometry(s[0] - 0.02, 0.02, 12, 64).rotateX(Math.PI / 2);
+  if (/rim$/.test(name)) geo = new THREE.TorusGeometry(s[0] - 0.015, 0.012, 8, 64);
+  const mesh = new THREE.Mesh(geo, material(el));
+  mesh.name = el.getAttribute('name') || '';
+  mesh.position.copy(pos); mesh.quaternion.copy(quat);
+  mesh.castShadow = mesh.receiveShadow = true;
+
+  return mesh;
+}
+
+const joints = [];   // in qpos order (depth-first body order, same as MuJoCo)
+const mocaps = [];
+let qadr = 0, root = null;
+
+function build(el, parent, childclass) {
+  childclass = el.getAttribute('childclass') || childclass;
+  // joints first: every geom/body of this element moves with them, wherever it is listed
+  const isJoint = c => c.tagName === 'joint' || c.tagName === 'freejoint';
+  const kids = Array.from(el.children);
+  for (let child of [...kids.filter(isJoint), ...kids.filter(c => !isJoint(c))]) {
+    if (child.tagName === 'geom' || child.tagName === 'joint') child = withDefaults(child, childclass);
+    if (child.tagName === 'geom') {
+      if (child.getAttribute('type') === 'plane') continue;
+      const m = makeGeom(child); if (m) parent.add(m);
+    } else if (child.tagName === 'freejoint' || child.tagName === 'joint') {
+      const type = child.tagName === 'freejoint' ? 'free' : (child.getAttribute('type') || 'hinge');
+      if (type === 'free') { joints.push({ type, adr: qadr, body: parent }); qadr += 7; root = root || parent; continue; }
+      // each joint gets its own pivot group: body -> pivot -> content
+      const pos = V(nums(child, 'pos', [0, 0, 0]));
+      const pivot = new THREE.Group(), content = new THREE.Group();
+      pivot.position.copy(pos); content.position.copy(pos).negate(); pivot.add(content);
+      parent.add(pivot); parent = content;
+      joints.push({ type, adr: qadr, pivot, home: pos, axis: V(nums(child, 'axis', [0, 0, 1])).normalize() });
+      qadr += type === 'ball' ? 4 : 1;
+    } else if (child.tagName === 'body') {
+      const body = new THREE.Group();
+      body.position.copy(V(nums(child, 'pos', [0, 0, 0])));
+      body.quaternion.copy(orientation(child));
+      parent.add(body);
+      if (child.getAttribute('mocap') === 'true') mocaps.push(body);
+      build(child, body, childclass);
+    }
+  }
+}
+for (const wb of xml.querySelectorAll('mujoco > worldbody')) build(wb, scene);
+if (qadr !== TRAJ_NQ) { $('msg').textContent = 'XML has nq=' + qadr + ' but data has nq=' + TRAJ_NQ; return; }
+root = root || scene;
+const markerGeo = new THREE.SphereGeometry(0.028, 16, 12);
+const markerMat = new THREE.MeshBasicMaterial({ color: 0x3cff8f });
+const markers = Array.from({ length: TRAJ_NMOCAP }, () => { const m = new THREE.Mesh(markerGeo, markerMat); scene.add(m); return m; });
+
+// ---- apply state ------------------------------------------------------------
+const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+function frameBefore(t) {
+  let lo = 0, hi = N - 1;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (timeAt(mid) <= t) lo = mid; else hi = mid - 1; }
+  return lo;
+}
+function apply(t) {
+  const i = frameBefore(t), j = Math.min(i + 1, N - 1);
+  const span = timeAt(j) - timeAt(i);
+  const a = span > 0 ? Math.min(1, Math.max(0, (t - timeAt(i)) / span)) : 0;
+  const A = i * STRIDE + 1, B = j * STRIDE + 1;
+  const lerp = k => data[A + k] + (data[B + k] - data[A + k]) * a;
+  const quat = (k, out) => {
+    qa.set(data[A + k + 1], data[A + k + 2], data[A + k + 3], data[A + k]).normalize();
+    qb.set(data[B + k + 1], data[B + k + 2], data[B + k + 3], data[B + k]).normalize();
+    out.copy(qa).slerp(qb, a);
+  };
+  for (const jt of joints) {
+    const k = jt.adr;
+    if (jt.type === 'free') { jt.body.position.set(lerp(k), lerp(k + 1), lerp(k + 2)); quat(k + 3, jt.body.quaternion); }
+    else if (jt.type === 'hinge') jt.pivot.quaternion.setFromAxisAngle(jt.axis, lerp(k));
+    else if (jt.type === 'slide') jt.pivot.position.copy(jt.home).addScaledVector(jt.axis, lerp(k));
+    else quat(k, jt.pivot.quaternion);
+  }
+  markers.forEach((mk, m) => {
+    const k = TRAJ_NQ + 3 * m;
+    mk.position.set(lerp(k), lerp(k + 1), lerp(k + 2));
+    mk.visible = $('refs').checked;
+  });
+  return i;
+}
+
+// ---- trail ------------------------------------------------------------------
+const trailPts = new Float32Array(N * 3);
+const freeJoint = joints.find(j => j.type === 'free');
+if (freeJoint) for (let i = 0; i < N; i++) {
+  const o = i * STRIDE + 1 + freeJoint.adr;
+  trailPts.set([data[o], data[o + 1], 0.01], i * 3);
+}
+const trailGeo = new THREE.BufferGeometry();
+trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPts, 3));
+const trail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0x58a6ff }));
+trail.frustumCulled = false;
+scene.add(trail);
+
+// ---- camera -----------------------------------------------------------------
+let yaw = -2.2, pitch = 0.45, dist = 5;
+const target = new THREE.Vector3(), rootPos = new THREE.Vector3(), fwd = new THREE.Vector3();
+const pointers = new Map();
+const cv = $('cv');
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pointers.set(e.pointerId, e); });
+['pointerup', 'pointercancel'].forEach(n => cv.addEventListener(n, e => pointers.delete(e.pointerId)));
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointermove', e => {
+  const p = pointers.get(e.pointerId); if (!p) return;
+  const dx = e.clientX - p.clientX, dy = e.clientY - p.clientY;
+  if (pointers.size === 2) {
+    const o = [...pointers.values()].find(q => q.pointerId !== e.pointerId);
+    zoom(Math.hypot(p.clientX - o.clientX, p.clientY - o.clientY) / Math.hypot(e.clientX - o.clientX, e.clientY - o.clientY));
+  } else if (e.buttons === 2) {           // right drag = pan
+    $('cam').value = 'free';
+    const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
+    const up = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1);
+    target.addScaledVector(right, -dx * dist * 0.0012).addScaledVector(up, dy * dist * 0.0012);
+  } else {
+    yaw -= dx * 0.006;
+    pitch = Math.max(-0.05, Math.min(1.55, pitch + dy * 0.006));
+  }
+  pointers.set(e.pointerId, e);
+});
+function zoom(f) { dist = Math.max(1, Math.min(40, dist * f)); }
+cv.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY > 0 ? 1.1 : 0.9); }, { passive: false });
+$('cam').addEventListener('change', () => {
+  const m = $('cam').value;
+  if (m === 'top') { pitch = 1.55; dist = 14; }
+  if (m === 'follow' || m === 'free') { pitch = 0.45; dist = 5; yaw = -2.2; }
+  if (m === 'chase') { pitch = 0.35; dist = 4; }
+});
+function updateCamera() {
+  const mode = $('cam').value;
+  root.getWorldPosition(rootPos);
+  if (mode !== 'free') target.copy(rootPos);
+  let h = yaw;
+  if (mode === 'chase') { fwd.set(1, 0, 0).applyQuaternion(root.quaternion); h = Math.atan2(fwd.y, fwd.x) + Math.PI; }
+  if (mode === 'top') h = -Math.PI / 2;
+  camera.position.set(target.x + dist * Math.cos(pitch) * Math.cos(h), target.y + dist * Math.cos(pitch) * Math.sin(h), target.z + dist * Math.sin(pitch));
+  camera.lookAt(target);
+  sun.target.position.copy(rootPos);
+  sun.position.set(rootPos.x - 2, rootPos.y - 3, rootPos.z + 6);
+}
+
+// ---- playback and UI --------------------------------------------------------
+let t = T0, playing = true, last = null;
+$('scrub').min = T0; $('scrub').max = T1;
+const setPlaying = p => { playing = p; $('play').textContent = p ? 'Pause' : 'Play'; };
+$('play').onclick = () => { if (!playing && t >= T1) t = T0; setPlaying(!playing); };
+$('reset').onclick = () => { t = T0; };
+$('scrub').oninput = e => { t = +e.target.value; setPlaying(false); };
+$('wire').onchange = e => scene.traverse(o => { if (o.isMesh && o !== floor) o.material.wireframe = e.target.checked; });
+addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); $('play').click(); } });
+
+function resize() {
+  const w = $('view').clientWidth, h = $('view').clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = last === null ? 0 : Math.min((now - last) / 1000, 0.1); last = now;
+  if (playing) {
+    t += dt * +$('speed').value;
+    if (t > T1) { if ($('loop').checked) t = T0; else { t = T1; setPlaying(false); } }
+  }
+  const i = apply(t);
+  trail.visible = $('trail').checked;
+  trailGeo.setDrawRange(0, i + 1);
+  $('scrub').value = t;
+  $('time').textContent = 't = ' + t.toFixed(2) + ' / ' + T1.toFixed(2) + ' s';
+  updateCamera();
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
