@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"/>
@@ -246,7 +246,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0;
+renderer.toneMappingExposure = 1.4;
 
 // ── Scene — MuJoCo haze colour: rgba haze="0.15 0.25 0.35 1" ─────────────────
 // In MuJoCo, haze is a fog/atmosphere overlay, NOT the sky colour.
@@ -301,22 +301,22 @@ orbit.enableDamping = true;
 
 // ── Lighting ──────────────────────────────────────────────────────────────────
 // 1. Ambient — soft base so shadows aren't black
-scene.add(new THREE.AmbientLight(0xffffff, 0.3));
+scene.add(new THREE.AmbientLight(0xffffff, 0.7));
 
 // 2. Spotlight attached to the bike — matches XML:
 //    <light name="spotlight" mode="targetbodycom" target="bicycle_0"
 //           diffuse=".8 .8 .8" specular="0.3 0.3 0.3" pos="0 -6 4" cutoff="30"/>
 //    pos="0 -6 4" is in world space; it targets the bike's CoM.
 //    We place the spotlight in the scene and update its target every frame.
-const spotlight = new THREE.SpotLight(0xcccccc, 2.5);
+const spotlight = new THREE.SpotLight(0xffffff, 6.0);
 spotlight.penumbra  = 0.25;
 spotlight.angle     = THREE.MathUtils.degToRad(30); // cutoff="30"
-spotlight.decay     = 1.5;
-spotlight.distance  = 35;
+spotlight.decay     = 0.8;
+spotlight.distance  = 40;
 spotlight.castShadow = true;
 spotlight.shadow.mapSize.set(2048, 2048);
 spotlight.shadow.camera.near = 0.5;
-spotlight.shadow.camera.far  = 35;
+spotlight.shadow.camera.far  = 40;
 spotlight.shadow.bias = -0.001;
 // Position relative to bike — updated each frame in updateCam()
 // For now put it at a default world position; frame loop moves it.
@@ -327,7 +327,7 @@ scene.add(spotlight.target); // target is a separate Object3D that must be in sc
 // 3. Bike-mounted top light — matches XML:
 //    <light name="top" pos="0 0 2" mode="trackcom"/>
 //    PointLight parented to gBike so it moves automatically.
-const bikeLight = new THREE.PointLight(0xffffff, 0.9, 6, 1.5);
+const bikeLight = new THREE.PointLight(0xffffff, 1.5, 10, 1.0);
 bikeLight.position.set(0, 0, 2);
 // added to gBike after gBike is created below
 
