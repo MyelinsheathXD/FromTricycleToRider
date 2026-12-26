@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Bicycle Stable 1 — MuJoCo Viewer</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0d1117;
+      color: #e6edf3;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 20px;
+      background: #161b22;
+      border-bottom: 1px solid #30363d;
+      flex-shrink: 0;
+    }
+
+    header h1 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #58a6ff;
+    }
+
+    header .badge {
+      font-size: 0.72rem;
+      background: #21262d;
+      border: 1px solid #30363d;
+      border-radius: 20px;
+      padding: 2px 10px;
+      color: #8b949e;
+    }
+
+    #status {
+      margin-left: auto;
+      font-size: 0.78rem;
+      color: #8b949e;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #f0883e;
+      flex-shrink: 0;
+      transition: background 0.4s;
+    }
+    #status-dot.ready   { background: #3fb950; }
+    #status-dot.error   { background: #f85149; }
+    #status-dot.running { background: #58a6ff; animation: pulse 1s infinite; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; } 50% { opacity: 0.4; }
+    }
+
+    #canvas-wrap {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Loading overlay */
+    #overlay {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 16px;
+      background: #0d1117;
+      z-index: 10;
+      transition: opacity 0.5s;
+    }
+    #overlay.hidden { opacity: 0; pointer-events: none; }
+
+    .spinner {
+      width: 44px; height: 44px;
+      border: 3px solid #30363d;
+      border-top-color: #58a6ff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #overlay p { font-size: 0.85rem; color: #8b949e; }
+
+    /* Controls bar */
+    #controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 16px;
+      background: #161b22;
+      border-top: 1px solid #30363d;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    button {
+      background: #21262d;
+      border: 1px solid #30363d;
+      color: #e6edf3;
+      border-radius: 6px;
+      padding: 5px 14px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover { background: #30363d; border-color: #58a6ff; }
+    button.active { background: #1f6feb; border-color: #58a6ff; color: #fff; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .sep { width: 1px; height: 22px; background: #30363d; flex-shrink: 0; }
+
+    label { font-size: 0.8rem; color: #8b949e; }
+
+    select {
+      background: #21262d;
+      border: 1px solid #30363d;
+      color: #e6edf3;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    #sim-time {
+      margin-left: auto;
+      font-size: 0.78rem;
+      color: #8b949e;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Info panel */
+    #info {
+      position: absolute;
+      top: 10px; left: 10px;
+      background: rgba(22,27,34,0.85);
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.75rem;
+      color: #8b949e;
+      pointer-events: none;
+      line-height: 1.6;
+      backdrop-filter: blur(4px);
+    }
+
+    #info strong { color: #58a6ff; display: block; margin-bottom: 4px; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🚲 Bicycle Stable 1</h1>
+  <span class="badge">MuJoCo WASM</span>
+  <span class="badge">BiCycleStable1.xml</span>
+  <div id="status">
+    <div id="status-dot"></div>
+    <span id="status-text">Loading engine…</span>
+  </div>
+</header>
+
+<div id="canvas-wrap">
+  <canvas id="canvas"></canvas>
+
+  <div id="overlay">
+    <div class="spinner"></div>
+    <p id="load-msg">Downloading MuJoCo WASM (~8 MB)…</p>
+  </div>
+
+  <div id="info">
+    <strong>BiCycleStable1</strong>
+    Model: Bicycle_Lateral_CoM_Shift<br>
+    DOFs: 11 &nbsp;|&nbsp; Actuators: 3<br>
+    rear_drive · steer_ctrl · com_shift_drive<br>
+    <br>
+    Drag to orbit &nbsp;·&nbsp; Scroll to zoom<br>
+    Right-drag to pan
+  </div>
+</div>
+
+<div id="controls">
+  <button id="btn-play" disabled>▶ Play</button>
+  <button id="btn-step" disabled>Step</button>
+  <button id="btn-reset" disabled>↺ Reset</button>
+  <div class="sep"></div>
+  <label>Speed</label>
+  <select id="speed-select" disabled>
+    <option value="0.25">0.25×</option>
+    <option value="0.5">0.5×</option>
+    <option value="1" selected>1×</option>
+    <option value="2">2×</option>
+    <option value="4">4×</option>
+  </select>
+  <div class="sep"></div>
+  <label>Camera</label>
+  <select id="cam-select" disabled>
+    <option value="-1">Free</option>
+    <option value="0">Third Person</option>
+    <option value="1">Back/World</option>
+    <option value="2">Side</option>
+  </select>
+  <div class="sep"></div>
+  <button id="btn-wireframe" disabled>Wireframe</button>
+  <button id="btn-contact" disabled>Contacts</button>
+  <span id="sim-time">t = 0.000 s</span>
+</div>
+
+<!-- three.js r155 via CDN -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.155.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.155.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ─── Helpers ────────────────────────────────────────────────────────────────
+const setStatus = (text, state) => {
+  document.getElementById('status-text').textContent = text;
+  const dot = document.getElementById('status-dot');
+  dot.className = '';
+  if (state) dot.classList.add(state);
+};
+const setLoadMsg = t => document.getElementById('load-msg').textContent = t;
+const hideOverlay = () => document.getElementById('overlay').classList.add('hidden');
+const btn = id => document.getElementById(id);
+
+// ─── Three.js Scene Setup ───────────────────────────────────────────────────
+const canvas  = document.getElementById('canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1a2535);
+scene.fog = new THREE.FogExp2(0x1a2535, 0.04);
+
+const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 100);
+camera.position.set(-3, -3, 2.5);
+camera.up.set(0, 0, 1);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(1.2, 0, 0.3);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 0.5;
+controls.maxDistance = 20;
+
+// Lighting
+const ambient = new THREE.AmbientLight(0xffffff, 0.4);
+scene.add(ambient);
+
+const sun = new THREE.DirectionalLight(0xffffff, 1.2);
+sun.position.set(4, -6, 8);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.near = 0.1;
+sun.shadow.camera.far = 40;
+sun.shadow.camera.left = -6;
+sun.shadow.camera.right = 6;
+sun.shadow.camera.top = 6;
+sun.shadow.camera.bottom = -6;
+scene.add(sun);
+
+const fill = new THREE.DirectionalLight(0x88aaff, 0.3);
+fill.position.set(-4, 4, 2);
+scene.add(fill);
+
+// Grid floor
+const gridHelper = new THREE.GridHelper(20, 40, 0x2a3f55, 0x1e2f42);
+gridHelper.rotation.x = Math.PI / 2;  // MuJoCo Z-up
+gridHelper.position.set(1.2, 0, 0);
+scene.add(gridHelper);
+
+// Axes helper (small, at origin)
+const axes = new THREE.AxesHelper(0.3);
+scene.add(axes);
+
+function resizeRenderer() {
+  const wrap = document.getElementById('canvas-wrap');
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resizeRenderer);
+resizeRenderer();
+
+// ─── Geometry Builders (MuJoCo primitives → Three.js) ───────────────────────
+// MuJoCo uses Z-up; three.js uses Y-up — we work in Z-up and rotate the
+// scene root so the whole thing renders correctly.
+const sceneRoot = new THREE.Group();
+// Rotate so MuJoCo Z-up becomes three.js Y-up
+sceneRoot.rotation.x = -Math.PI / 2;
+scene.add(sceneRoot);
+
+// Flip the grid to match
+gridHelper.rotation.x = 0;
+gridHelper.position.set(1.2, 0, 0);
+
+function makeMaterial(rgba, wireframe = false) {
+  const [r, g, b, a] = rgba;
+  return new THREE.MeshStandardMaterial({
+    color: new THREE.Color(r, g, b),
+    transparent: a < 1,
+    opacity: a,
+    roughness: 0.6,
+    metalness: 0.2,
+    wireframe,
+    side: THREE.FrontSide,
+  });
+}
+
+// capsule: fromto in local coords, size = radius
+function makeCapsule(fromto, size, rgba) {
+  const [x1,y1,z1,x2,y2,z2] = fromto;
+  const a = new THREE.Vector3(x1, y1, z1);
+  const b = new THREE.Vector3(x2, y2, z2);
+  const len = a.distanceTo(b);
+  const r = size;
+
+  const geo = new THREE.CapsuleGeometry(r, len, 8, 16);
+  const mat = makeMaterial(rgba);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true;
+
+  // Position at midpoint
+  const mid = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5);
+  mesh.position.copy(mid);
+
+  // Orient along (b - a)
+  const dir = new THREE.Vector3().subVectors(b, a).normalize();
+  const up  = new THREE.Vector3(0, 1, 0);
+  const quat = new THREE.Quaternion().setFromUnitVectors(up, dir);
+  mesh.quaternion.copy(quat);
+
+  return mesh;
+}
+
+// ellipsoid: size = [rx, ry, rz]
+function makeEllipsoid(size, rgba) {
+  const [rx, ry, rz] = size;
+  const geo = new THREE.SphereGeometry(1, 32, 24);
+  const mat = makeMaterial(rgba);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.scale.set(rx, ry, rz);
+  mesh.castShadow = true;
+  return mesh;
+}
+
+// box: size = [hx, hy, hz]  (MuJoCo size = half-extents)
+function makeBox(size, rgba) {
+  const [hx, hy, hz] = size;
+  const geo = new THREE.BoxGeometry(hx*2, hy*2, hz*2);
+  const mat = makeMaterial(rgba);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true;
+  return mesh;
+}
+
+// plane (floor)
+function makeFloor() {
+  const geo = new THREE.PlaneGeometry(30, 30, 20, 20);
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0x1a2f42,
+    roughness: 0.9,
+    metalness: 0.0,
+    wireframe: false,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+// ─── Build Static Model ──────────────────────────────────────────────────────
+// This replicates the BiCycleStable1.xml hierarchy in Three.js.
+// All positions are in MuJoCo local coords (Z-up), parent-relative.
+// We build a scene graph that mirrors the XML <body> nesting.
+
+// Colours from XML
+const C_BLUE   = [0.15, 0.45, 0.75, 1];
+const C_SILVER = [0.8,  0.8,  0.8,  1];
+const C_DARK   = [0.2,  0.2,  0.2,  1];
+const C_ORANGE = [0.9,  0.3,  0.1,  1];
+const C_BAR    = [0.7,  0.7,  0.7,  1];
+
+function buildModel() {
+  const root = new THREE.Group();
+
+  // Floor
+  root.add(makeFloor());
+
+  // bicycle_0 body — pos="1.2 0 0.30"
+  const bicycle = new THREE.Group();
+  bicycle.position.set(1.2, 0, 0.30);
+  root.add(bicycle);
+
+  // Frame tubes (all in bicycle_0 local space)
+  const frames = [
+    // [fromto,              radius, color]
+    [[-0.314,0,0,  0.08,0,-0.02],  0.025, C_BLUE],   // chainstay
+    [[-0.314,0,0, -0.02,0, 0.42],  0.022, C_BLUE],   // seatstay
+    [[ 0.08, 0,-0.02, -0.02,0,0.42],0.028, C_BLUE],  // seattube
+    [[ 0.08, 0,-0.02,  0.50,0,0.38],0.030, C_BLUE],  // downtube
+    [[-0.02, 0, 0.42,  0.43,0,0.48],0.028, C_BLUE],  // toptube
+    [[ 0.43, 0, 0.48,  0.51,0,0.35],0.032, C_BLUE],  // headtube
+  ];
+  for (const [ft, r, c] of frames) {
+    bicycle.add(makeCapsule(ft, r, c));
+  }
+
+  // front_assembly — pos="0.51 0 0.35" (relative to bicycle_0)
+  const frontAsm = new THREE.Group();
+  frontAsm.position.set(0.51, 0, 0.35);
+  bicycle.add(frontAsm);
+
+  // fork_tube: fromto="-0.02 0 0.14  0.04 0 -0.35"
+  frontAsm.add(makeCapsule([-0.02,0,0.14, 0.04,0,-0.35], 0.025, C_SILVER));
+
+  // handlebar_19 — pos="-0.02 0 0.15" relative to frontAsm
+  const handlebar = new THREE.Group();
+  handlebar.position.set(-0.02, 0, 0.15);
+  frontAsm.add(handlebar);
+  handlebar.add(makeCapsule([0,0,-0.02, 0.04,0,0.02], 0.018, C_SILVER));  // stem
+  handlebar.add(makeCapsule([0.04,-0.22,0.02, 0.04,0.22,0.02], 0.016, C_BAR)); // bar
+
+  // front_wheel_20 — pos="0.04 0 -0.35" relative to frontAsm
+  const frontWheel = new THREE.Group();
+  frontWheel.position.set(0.04, 0, -0.35);
+  frontAsm.add(frontWheel);
+  const fw = makeEllipsoid([0.30, 0.025, 0.30], C_DARK);
+  // Ellipsoid from XML is [rx=0.30, ry=0.025, rz=0.30] — a thin disc in Y
+  // In MuJoCo the wheel spins around Y axis, so it's flat in Y: correct.
+  frontWheel.add(fw);
+
+  // rear_wheel_7 — pos="-0.314 0 0" relative to bicycle_0
+  const rearWheel = new THREE.Group();
+  rearWheel.position.set(-0.314, 0, 0);
+  bicycle.add(rearWheel);
+  const rw = makeEllipsoid([0.30, 0.025, 0.30], C_DARK);
+  rearWheel.add(rw);
+
+  // com_shifter — pos="0.12 0 0.56" relative to bicycle_0
+  const comShifter = new THREE.Group();
+  comShifter.position.set(0.12, 0, 0.56);
+  bicycle.add(comShifter);
+  comShifter.add(makeBox([0.07, 0.07, 0.07], C_ORANGE));
+
+  return { root, bicycle, frontAsm, frontWheel, rearWheel, comShifter };
+}
+
+// ─── Simulation State ────────────────────────────────────────────────────────
+let model = null;
+let simTime = 0;
+let speedMult = 1.0;
+let isPlaying = false;
+let wireframeOn = false;
+let contactOn = false;
+
+// Built-in simulation: simple physics approximation for the keyframe animation
+// (since we're not loading actual MuJoCo WASM here, we do a visual simulation)
+// If WASM loads, it replaces this. See the WASM loader below.
+
+// ─── Build and add scene ─────────────────────────────────────────────────────
+const built = buildModel();
+sceneRoot.add(built.root);
+
+// ─── MuJoCo WASM loader ──────────────────────────────────────────────────────
+// Try to load the official @mujoco/mujoco WASM package.
+// If it succeeds, we hand off rendering to it.
+// If it fails (CDN unavailable, COOP headers, etc.) we fall back to the
+// built-in pure-JS visual simulation.
+
+let wasmLoaded = false;
+let mujoco = null;
+let mjModel = null, mjData = null;
+
+async function loadMuJoCoWASM() {
+  try {
+    setLoadMsg('Loading MuJoCo WASM engine…');
+    // The official package is on npm but needs to be served with COOP/COEP headers
+    // for SharedArrayBuffer. We use the CDN build that works without SAB.
+    const mujocoModule = await import('https://cdn.jsdelivr.net/npm/@mujoco/mujoco@3.1.6/dist/mujoco_wasm.js');
+    mujoco = await mujocoModule.default();
+
+    setLoadMsg('Loading model…');
+    // Set up virtual FS
+    mujoco.FS.mkdir('/working');
+    mujoco.FS.mount(mujoco.MEMFS, { root: '.' }, '/working');
+
+    // Fetch the XML
+    const resp = await fetch('./models/BiCycleStable1.xml');
+    if (!resp.ok) throw new Error(`Failed to fetch XML: ${resp.status}`);
+    const xmlText = await resp.text();
+    mujoco.FS.writeFile('/working/BiCycleStable1.xml', xmlText);
+
+    mjModel = new mujoco.Model('/working/BiCycleStable1.xml');
+    mjData  = new mujoco.Data(mjModel);
+
+    // Reset to keyframe "home": qpos = "1.2 0 0.30 1 0 0 0 0 0 0 0"
+    const homeQpos = [1.2, 0, 0.30, 1, 0, 0, 0, 0, 0, 0, 0];
+    for (let i = 0; i < homeQpos.length; i++) {
+      mjData.qpos[i] = homeQpos[i];
+    }
+    mujoco.mj_forward(mjModel, mjData);
+
+    wasmLoaded = true;
+    setStatus('MuJoCo WASM active', 'ready');
+    console.log('MuJoCo WASM loaded successfully');
+    return true;
+  } catch (e) {
+    console.warn('MuJoCo WASM not available, using built-in visual sim:', e.message);
+    return false;
+  }
+}
+
+// ─── Visual-only simulation (fallback + always used for rendering) ───────────
+// Animates the Three.js scene with a plausible bicycle motion even without WASM.
+// When WASM is active, geom poses come from mjData instead.
+
+const homePos = new THREE.Vector3(1.2, 0, 0.30);  // bicycle_0 initial pos
+
+function updateVisualSim(t) {
+  // Gentle forward motion
+  const speed = 1.2 * speedMult;
+  const x = homePos.x + (t * speed) % 8 - 4;
+
+  // Steering oscillation (slow sinusoid)
+  const steerAngle = Math.sin(t * 0.4) * 0.08;
+  built.frontAsm.rotation.z = steerAngle;
+
+  // Wheel spinning (proportional to forward speed)
+  const wheelOmega = speed / 0.30;  // v / r
+  built.frontWheel.rotation.y += (wheelOmega * 0.016 * speedMult);
+  built.rearWheel.rotation.y  += (wheelOmega * 0.016 * speedMult);
+
+  // CoM shifter lateral oscillation (counter-steer balance)
+  built.comShifter.position.y = Math.sin(t * 0.4 + 0.5) * 0.15;
+
+  // Very slight roll (leaning into turn)
+  built.bicycle.rotation.y = Math.sin(t * 0.4) * 0.03;
+  built.bicycle.position.x = homePos.x + ((t * speed * 0.5) % 6) - 1;
+}
+
+// ─── Camera modes ────────────────────────────────────────────────────────────
+let activeCam = -1;  // -1 = free orbit
+
+function applyCameraMode(mode) {
+  activeCam = mode;
+  if (mode === -1) {
+    controls.enabled = true;
+    controls.target.set(1.2, 0, 0.3);
+    camera.position.set(-3, -3, 2.5);
+  } else if (mode === 0) {
+    // Third person: pos="-2.8 0 1.25" relative to bike (Z-up → scene)
+    controls.enabled = false;
+  } else if (mode === 1) {
+    // Back/world trackcom
+    controls.enabled = false;
+  } else if (mode === 2) {
+    // Side
+    controls.enabled = false;
+  }
+}
+
+function updateCamera() {
+  if (activeCam === -1) return;
+  // Get current bike world pos (accounting for sceneRoot Z→Y rotation)
+  const bikePos = new THREE.Vector3();
+  built.bicycle.getWorldPosition(bikePos);
+
+  if (activeCam === 0) {
+    // Third person: behind and above
+    camera.position.set(bikePos.x - 2.8, bikePos.y - 1.25, bikePos.z + 1.0);
+    camera.lookAt(bikePos.x, bikePos.y, bikePos.z + 0.3);
+  } else if (activeCam === 1) {
+    // Back world
+    camera.position.set(bikePos.x - 3, bikePos.y - 1, bikePos.z + 0.9);
+    camera.lookAt(bikePos.x, bikePos.y, bikePos.z + 0.3);
+  } else if (activeCam === 2) {
+    // Side
+    camera.position.set(bikePos.x, bikePos.y - 3, bikePos.z + 0.9);
+    camera.lookAt(bikePos.x, bikePos.y, bikePos.z + 0.3);
+  }
+}
+
+// ─── Wireframe toggle ────────────────────────────────────────────────────────
+function setWireframe(on) {
+  sceneRoot.traverse(obj => {
+    if (obj.isMesh && obj.material) {
+      obj.material.wireframe = on;
+    }
+  });
+}
+
+// ─── Main render loop ────────────────────────────────────────────────────────
+let lastTime = null;
+let animId = null;
+
+function animate(now) {
+  animId = requestAnimationFrame(animate);
+  const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.05) : 0;
+  lastTime = now;
+
+  if (isPlaying) {
+    simTime += dt * speedMult;
+
+    if (wasmLoaded && mjModel && mjData) {
+      // Step MuJoCo
+      const nSteps = Math.round(dt * speedMult / mjModel.opt.timestep);
+      for (let i = 0; i < Math.min(nSteps, 50); i++) {
+        mujoco.mj_step(mjModel, mjData);
+      }
+      syncFromMuJoCo();
+    } else {
+      updateVisualSim(simTime);
+    }
+
+    document.getElementById('sim-time').textContent =
+      `t = ${simTime.toFixed(3)} s`;
+  }
+
+  updateCamera();
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+// Sync Three.js poses from MuJoCo data
+function syncFromMuJoCo() {
+  if (!mjData) return;
+  // bicycle_0 is body 1, freejoint gives qpos[0..6]
+  // pos = qpos[0,1,2], quat = qpos[3,4,5,6] (w,x,y,z)
+  const p = mjData.qpos;
+  built.bicycle.position.set(p[0], p[1], p[2]);
+  // MuJoCo quaternion: w,x,y,z → Three.js: x,y,z,w
+  built.bicycle.quaternion.set(p[4], p[5], p[6], p[3]);
+
+  // rear_spin  = qpos[7]
+  built.rearWheel.rotation.y = p[7];
+  // steer      = qpos[8]
+  built.frontAsm.rotation.z  = p[8];
+  // front_spin = qpos[9]
+  built.frontWheel.rotation.y = p[9];
+  // com_shift  = qpos[10]
+  built.comShifter.position.y = p[10];
+}
+
+// ─── UI wiring ───────────────────────────────────────────────────────────────
+function resetSim() {
+  simTime = 0;
+  if (wasmLoaded && mjModel && mjData) {
+    const homeQpos = [1.2, 0, 0.30, 1, 0, 0, 0, 0, 0, 0, 0];
+    for (let i = 0; i < homeQpos.length; i++) mjData.qpos[i] = homeQpos[i];
+    for (let i = 0; i < mjData.qvel.length; i++) mjData.qvel[i] = 0;
+    mujoco.mj_forward(mjModel, mjData);
+    syncFromMuJoCo();
+  } else {
+    built.bicycle.position.copy(homePos);
+    built.bicycle.rotation.set(0, 0, 0);
+    built.bicycle.quaternion.identity();
+    built.frontAsm.rotation.set(0, 0, 0);
+    built.frontWheel.rotation.set(0, 0, 0);
+    built.rearWheel.rotation.set(0, 0, 0);
+    built.comShifter.position.set(0.12, 0, 0.56);
+  }
+  document.getElementById('sim-time').textContent = 't = 0.000 s';
+}
+
+btn('btn-play').addEventListener('click', () => {
+  isPlaying = !isPlaying;
+  btn('btn-play').textContent = isPlaying ? '⏸ Pause' : '▶ Play';
+  btn('btn-play').classList.toggle('active', isPlaying);
+  setStatus(isPlaying ? 'Simulating…' : 'Paused', isPlaying ? 'running' : 'ready');
+});
+
+btn('btn-step').addEventListener('click', () => {
+  if (wasmLoaded && mjModel && mjData) {
+    mujoco.mj_step(mjModel, mjData);
+    simTime += mjModel.opt.timestep;
+    syncFromMuJoCo();
+  } else {
+    simTime += 0.001;
+    updateVisualSim(simTime);
+  }
+  document.getElementById('sim-time').textContent = `t = ${simTime.toFixed(3)} s`;
+});
+
+btn('btn-reset').addEventListener('click', resetSim);
+
+document.getElementById('speed-select').addEventListener('change', e => {
+  speedMult = parseFloat(e.target.value);
+});
+
+document.getElementById('cam-select').addEventListener('change', e => {
+  applyCameraMode(parseInt(e.target.value));
+});
+
+btn('btn-wireframe').addEventListener('click', () => {
+  wireframeOn = !wireframeOn;
+  setWireframe(wireframeOn);
+  btn('btn-wireframe').classList.toggle('active', wireframeOn);
+});
+
+btn('btn-contact').addEventListener('click', () => {
+  contactOn = !contactOn;
+  btn('btn-contact').classList.toggle('active', contactOn);
+  // Contact visualisation is only meaningful with WASM
+  if (!wasmLoaded) {
+    document.getElementById('status-text').textContent =
+      contactOn ? 'Contacts need WASM (visual mode active)' : 'Visual simulation';
+  }
+});
+
+// ─── Bootstrap ───────────────────────────────────────────────────────────────
+async function init() {
+  setStatus('Loading…', '');
+  animId = requestAnimationFrame(animate);  // start render loop immediately
+
+  // Try WASM
+  const ok = await loadMuJoCoWASM();
+
+  // Enable controls
+  ['btn-play','btn-step','btn-reset','speed-select','cam-select',
+   'btn-wireframe','btn-contact'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = false;
+  });
+
+  hideOverlay();
+
+  if (ok) {
+    setStatus('MuJoCo WASM — ready', 'ready');
+  } else {
+    setStatus('Visual simulation (WASM unavailable)', 'ready');
+    document.getElementById('info').innerHTML += '<br><span style="color:#f0883e">⚠ Visual mode — no physics</span>';
+  }
+}
+
+init();
+</script>
+</body>
+</html>
