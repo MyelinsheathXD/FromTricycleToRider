@@ -245,12 +245,12 @@ The example's cost has two terms:
 
 The repository includes these bike task examples:
 
-- [BikeDyMATarBreak](../mjpc/tasks/humanoid/bikeDyMATarBreak/task2.xml)
-- [TrackbikeDyMA](../mjpc/tasks/humanoid/trackbikeDyMA/task2.xml)
-- [Tracking2](../mjpc/tasks/humanoid/tracking2/task.xml)
-- [BiCycleStable1Target1](../mjpc/tasks/BiCycleStable1Target1/task.xml)
-- [BiCycleStable1](../mjpc/tasks/BiCycleStable1/task.xml)
-- [TriCycleMoveCenterA](../mjpc/tasks/TriCycleMoveCenterA/task.xml)
+- [HumanoidBikeMotionTracking](../mjpc/tasks/humanoid/bike_motion_tracking/task2.xml)
+- [HumanoidBikeSteeringControl](../mjpc/tasks/humanoid/bike_steering_control/task2.xml)
+- [HumanoidMotionTracking](../mjpc/tasks/humanoid/motion_tracking/task.xml)
+- [BicycleTargetTracking](../mjpc/tasks/bicycle_target_tracking/task.xml)
+- [BicycleBalance](../mjpc/tasks/bicycle_balance/task.xml)
+- [TricycleTargetTracking](../mjpc/tasks/tricycle_target_tracking/task.xml)
 
 ### Task Transitions
 

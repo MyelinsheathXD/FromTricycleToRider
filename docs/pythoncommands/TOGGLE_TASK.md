@@ -130,14 +130,14 @@ python toggle_task.py --dir box_push --enable --base /path/to/mujoco_mpc
 ```cmake
 # tasks/box_push/boxpush.cc
 # tasks/box_push/boxpush.h
-tasks/humanoid/tracking2/tracking2.cc
+tasks/humanoid/motion_tracking/motion_tracking.cc
 ```
 
 **After Enable:**
 ```cmake
 tasks/box_push/boxpush.cc
 tasks/box_push/boxpush.h
-tasks/humanoid/tracking2/tracking2.cc
+tasks/humanoid/motion_tracking/motion_tracking.cc
 ```
 
 ### 2. tasks.cc (`mjpc/tasks/tasks.cc`)
@@ -145,12 +145,12 @@ tasks/humanoid/tracking2/tracking2.cc
 **Before (Disabled):**
 ```cpp
 // #include "mjpc/tasks/box_push/boxpush.h"
-#include "mjpc/tasks/humanoid/tracking2/tracking2.h"
+#include "mjpc/tasks/humanoid/motion_tracking/motion_tracking.h"
 
 std::vector<std::shared_ptr<Task>> GetTasks() {
   return {
     // std::make_shared<BoxPush>(),
-    std::make_shared<humanoid::Tracking2>(),
+    std::make_shared<humanoid::HumanoidMotionTracking>(),
   };
 }
 ```
@@ -158,12 +158,12 @@ std::vector<std::shared_ptr<Task>> GetTasks() {
 **After Enable:**
 ```cpp
 #include "mjpc/tasks/box_push/boxpush.h"
-#include "mjpc/tasks/humanoid/tracking2/tracking2.h"
+#include "mjpc/tasks/humanoid/motion_tracking/motion_tracking.h"
 
 std::vector<std::shared_ptr<Task>> GetTasks() {
   return {
     std::make_shared<BoxPush>(),
-    std::make_shared<humanoid::Tracking2>(),
+    std::make_shared<humanoid::HumanoidMotionTracking>(),
   };
 }
 ```

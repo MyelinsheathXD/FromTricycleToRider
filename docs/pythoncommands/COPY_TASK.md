@@ -18,7 +18,7 @@ python copy_task.py --source-dir SOURCE_TASK --name NEW_TASK_NAME --dir NEW_DIRE
 |-----------|-----------|-------------|-----------|
 | --source-dir | Yes | Existing task directory to copy from; nested paths are supported | EuniCycle2d, humanoid/tracking |
 | --name | Yes | New task class name (PascalCase); a path-like value uses its final component | EuniCycle2dFor, BoxPushV2 |
-| --dir | Yes | New task directory; nested paths are supported | EuniCycle2dFor, humanoid/tracking2 |
+| --dir | Yes | New task directory; nested paths are supported | EuniCycle2dFor, humanoid/motion_tracking |
 | --base | No | Repository root path | . (default: current directory) |
 
 ---
@@ -28,7 +28,7 @@ python copy_task.py --source-dir SOURCE_TASK --name NEW_TASK_NAME --dir NEW_DIRE
 ### Copy Existing Task
 
 
-python copy_task.py     --source-dir BiCycleStable1Target --name BiCycleStable1Target1 --dir BiCycleStable1Target1
+python copy_task.py --source-dir bicycle_balance --name BicycleTargetTracking --dir bicycle_target_tracking
 
 ```bash
 python copy_task.py \
@@ -73,12 +73,12 @@ an anonymous namespace before copying.
 ```bash
 python copy_task.py \
   --source-dir humanoid/tracking \
-  --name humanoid/tracking2 \
-  --dir humanoid/tracking2
+  --name humanoid/motion_tracking \
+  --dir humanoid/motion_tracking
 ```
 
 The path-like `--name` is converted to the C++ class name and model label
-`Tracking2`.
+`HumanoidMotionTracking`.
 
 The copier uses `task.xml` when present. If it is absent, it resolves the XML
 file named by the source task's `XmlPath()` method, such as `task2.xml`.

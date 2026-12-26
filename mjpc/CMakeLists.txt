@@ -43,8 +43,8 @@ add_library(
   utilities.cc
   utilities.h
   ${MJPC_TASK_SOURCES}
-  tasks/humanoid/bikeDyMATarBreak/bikeDyMATarBreak.cc
-  tasks/humanoid/bikeDyMATarBreak/bikeDyMATarBreak.h
+  tasks/humanoid/bike_motion_tracking/bike_motion_tracking.cc
+  tasks/humanoid/bike_motion_tracking/bike_motion_tracking.h
   planners/planner.cc
   planners/planner.h
   planners/policy.h

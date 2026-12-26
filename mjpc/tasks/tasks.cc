@@ -18,23 +18,23 @@
 #include <vector>
 
 #include "mjpc/task.h"
-#include "mjpc/tasks/BiCycleStable1/BiCycleStable1.h"
-#include "mjpc/tasks/BiCycleStable1Target1/BiCycleStable1Target1.h"
-#include "mjpc/tasks/TriCycleMoveCenterA/TriCycleMoveCenterA.h"
-#include "mjpc/tasks/humanoid/bikeDyMATarBreak/bikeDyMATarBreak.h"
-#include "mjpc/tasks/humanoid/trackbikeDyMA/trackbikeDyMA.h"
-#include "mjpc/tasks/humanoid/tracking2/tracking2.h"
+#include "mjpc/tasks/bicycle_balance/bicycle_balance.h"
+#include "mjpc/tasks/bicycle_target_tracking/bicycle_target_tracking.h"
+#include "mjpc/tasks/tricycle_target_tracking/tricycle_target_tracking.h"
+#include "mjpc/tasks/humanoid/bike_motion_tracking/bike_motion_tracking.h"
+#include "mjpc/tasks/humanoid/bike_steering_control/bike_steering_control.h"
+#include "mjpc/tasks/humanoid/motion_tracking/motion_tracking.h"
 
 namespace mjpc {
 
 std::vector<std::shared_ptr<Task>> GetTasks() {
   return {
-      std::make_shared<humanoid::BikeDyMATarBreak>(),
-      std::make_shared<humanoid::TrackbikeDyMA>(),
-      std::make_shared<humanoid::Tracking2>(),
-      std::make_shared<BiCycleStable1Target1>(),
-      std::make_shared<BiCycleStable1>(),
-      std::make_shared<TriCycleMoveCenterA>(),
+      std::make_shared<humanoid::HumanoidBikeMotionTracking>(),
+      std::make_shared<humanoid::HumanoidBikeSteeringControl>(),
+      std::make_shared<humanoid::HumanoidMotionTracking>(),
+      std::make_shared<BicycleTargetTracking>(),
+      std::make_shared<BicycleBalance>(),
+      std::make_shared<TricycleTargetTracking>(),
   };
 }
 }  // namespace mjpc
