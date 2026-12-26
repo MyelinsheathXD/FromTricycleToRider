@@ -401,17 +401,12 @@ function applyFrame(i){
   // Three.js Quaternion constructor: (x,y,z,w)
   gBike.quaternion.set(frames[o+5], frames[o+6], frames[o+7], frames[o+4]);
 
-  // Rear wheel: spins around local Y axis in MuJoCo body frame
-  gRW.rotation.set(0, frames[o+8], 0);
-
-  // Steer: front assembly rotates around steer axis "-0.24 0 0.97" in bike-local frame
-  gFront.quaternion.setFromAxisAngle(steerAx, frames[o+9]);
-
-  // Front wheel spin
-  gFW.rotation.set(0, frames[o+10], 0);
-
-  // CoM shifter: slides along local Y (lateral)
-  gCoM.position.set(0.12, frames[o+11], 0.56);
+  // compact layout: [0]=time [1-3]=pos [4-7]=quat [8]=steer [9]=frontSpin [10]=rearSpin [11]=comShift
+  // (matches XML qpos order: qpos[7]=steer, qpos[8]=frontSpin, qpos[9]=rearSpin, qpos[10]=comShift)
+  gRW.rotation.set(0, frames[o+10], 0);                          // rear_spin = qpos[9]
+  gFront.quaternion.setFromAxisAngle(steerAx, frames[o+8]);      // steer     = qpos[7]
+  gFW.rotation.set(0, frames[o+9], 0);                           // front_spin= qpos[8]
+  gCoM.position.set(0.12, frames[o+11], 0.56);                   // com_shift = qpos[10]
 
   // Trail — record wheel contact point (bottom of rear wheel)
   const wp = new THREE.Vector3();
