@@ -134,7 +134,7 @@
 
   <div id="overlay">
     <div class="spinner"></div>
-    <p id="load-msg">Loading trajectory data…</p>
+    <p id="load-msg">Decoding trajectory data…</p>
     <div id="progress-bar-wrap"><div id="progress-bar"></div></div>
   </div>
 
@@ -180,6 +180,7 @@
   <button id="btn-trail" class="active" disabled>Trail</button>
 </div>
 
+<script src="./models/trajectory_data.js"></script>
 <script type="importmap">
 {
   "imports": {
@@ -391,18 +392,18 @@ let frameCount = 0;
 let stateSize = 0;
 
 async function loadTrajectory() {
-  $('load-msg').textContent = 'Loading trajectory…';
+  $('load-msg').textContent = 'Decoding trajectory…';
 
-  const resp = await fetch('./models/trajectory.bin');
-  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-
-  // Single call — no streaming loop, no chunk assembly overhead
-  const buf = await resp.arrayBuffer();
+  // TRAJECTORY_B64 is injected by trajectory_data.js as a plain <script> tag.
+  // atob() decodes base64 → binary string, then we copy into an ArrayBuffer.
+  const binary = atob(TRAJECTORY_B64);
+  const buf = new ArrayBuffer(binary.length);
+  const view = new Uint8Array(buf);
+  for (let i = 0; i < binary.length; i++) view[i] = binary.charCodeAt(i);
 
   const header = new DataView(buf);
   stateSize  = header.getInt32(0, true);
   frameCount = Number(header.getBigInt64(4, true));
-
   frames = new Float64Array(buf, 12, frameCount * stateSize);
 }
 
