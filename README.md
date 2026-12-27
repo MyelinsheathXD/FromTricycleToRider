@@ -11,6 +11,7 @@
 <p align="center">
   <a href="https://MyelinsheathXD.github.io/FromTricycleToRider/">🌐 Project Page</a> ·
   <a href="https://youtu.be/oVxPaQ74YvQ">🎬 Demo Video</a> ·
+  <a href="https://doi.org/10.5281/zenodo.25680858">📦 Zenodo</a> ·
   <a href="docs/paper/From Tricycle to Rider_ Staged Task Design for Humanoid Bicycle (1).pdf">📄 Paper PDF</a> ·
   <a href="docs/from_tricycle_to_rider.tex">📝 LaTeX Source</a> ·
   <a href="docs/READMEMujocoMPC.md">⚙️ MuJoCo MPC Docs</a>
@@ -245,15 +246,19 @@ No component is ever discarded — if the final task fails in balance, Stage 2 c
 
 ## Citation
 
+**Zenodo:** [https://doi.org/10.5281/zenodo.25680858](https://doi.org/10.5281/zenodo.25680858)
+
 ```bibtex
-@misc{esanov2025tricycletorider,
-  title   = {From Tricycle to Rider: Staged Task Design
-             for Humanoid Bicycle Control via MPC},
-  author  = {Esanov, Sunnatulla},
-  year    = {2025},
-  note    = {Polish-Japanese Academy of Information Technology (PJATK).
-             Built on MuJoCo MPC by Howell et al. (2022)},
-  url     = {https://MyelinsheathXD.github.io/FromTricycleToRider/}
+@software{esanov2026tricycletorider,
+  author    = {Esanov, Sunnatulla},
+  title     = {From Tricycle to Rider: Staged Task Design for
+               Humanoid Bicycle Control},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25680858},
+  url       = {https://doi.org/10.5281/zenodo.25680858},
+  note      = {Polish-Japanese Academy of Information Technology (PJATK).
+               Built on MuJoCo MPC by Howell et al. (2022)}
 }
 ```
 
