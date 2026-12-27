@@ -5,87 +5,54 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>From Tricycle to Rider — Humanoid Bicycle Control</title>
   <meta name="description"
-        content="Staged MPC task design for humanoid bicycle riding in MuJoCo MPC.
-                 Six progressive tasks from tricycle navigation to full humanoid riding." />
-
-  <!-- ── Fonts ── -->
+        content="Staged MPC task design for humanoid bicycle riding in MuJoCo MPC. Six progressive tasks from tricycle navigation to full humanoid riding." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
-        rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 
   <style>
-    /* ══════════════════════════════════════════
-       RESET & BASE
-    ══════════════════════════════════════════ */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-      --bg:        #0d1117;
-      --bg2:       #161b22;
-      --bg3:       #21262d;
-      --border:    #30363d;
-      --accent:    #58a6ff;
-      --accent2:   #3fb950;
-      --accent3:   #f78166;
-      --text:      #e6edf3;
-      --muted:     #8b949e;
-      --radius:    10px;
-      --max:       1100px;
+      --bg:      #0d1117;
+      --bg2:     #161b22;
+      --bg3:     #21262d;
+      --border:  #30363d;
+      --accent:  #58a6ff;
+      --accent2: #3fb950;
+      --accent3: #f78166;
+      --text:    #e6edf3;
+      --muted:   #8b949e;
+      --radius:  10px;
+      --max:     1100px;
     }
 
     html { scroll-behavior: smooth; }
-
-    body {
-      font-family: 'Inter', sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.65;
-      font-size: 15px;
-    }
-
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); line-height: 1.65; font-size: 15px; }
     a { color: var(--accent); text-decoration: none; }
     a:hover { text-decoration: underline; }
-
-    code, pre {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.85em;
-    }
-
+    code, pre { font-family: 'JetBrains Mono', monospace; font-size: 0.85em; }
     pre {
-      background: var(--bg3);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 1rem 1.2rem;
-      overflow-x: auto;
-      white-space: pre;
+      background: var(--bg3); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1rem 1.2rem;
+      overflow-x: auto; white-space: pre;
     }
-
     code:not(pre code) {
-      background: var(--bg3);
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      padding: 0.1em 0.4em;
+      background: var(--bg3); border: 1px solid var(--border);
+      border-radius: 4px; padding: 0.1em 0.4em;
     }
-
     img { max-width: 100%; display: block; border-radius: var(--radius); }
-
     section { padding: 72px 24px; }
     .container { max-width: var(--max); margin: 0 auto; }
-
     h1 { font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 700; line-height: 1.15; }
     h2 { font-size: 1.75rem; font-weight: 600; margin-bottom: 1rem; }
     h3 { font-size: 1.15rem; font-weight: 600; margin-bottom: 0.5rem; }
 
-    /* ══════════════════════════════════════════
-       NAV
-    ══════════════════════════════════════════ */
+    /* NAV */
     nav {
       position: sticky; top: 0; z-index: 100;
-      background: rgba(13,17,23,0.90);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
-      padding: 0 24px;
+      background: rgba(13,17,23,0.90); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border); padding: 0 24px;
     }
     nav .inner {
       max-width: var(--max); margin: 0 auto;
@@ -96,90 +63,37 @@
     .nav-links { display: flex; gap: 1.4rem; flex-wrap: wrap; }
     .nav-links a { color: var(--muted); font-size: 0.88rem; font-weight: 500; transition: color .2s; }
     .nav-links a:hover { color: var(--text); text-decoration: none; }
+    @media (max-width: 700px) { .nav-links { display: none; } }
 
-    /* ══════════════════════════════════════════
-       HERO
-    ══════════════════════════════════════════ */
+    /* HERO */
     #hero {
-      padding: 100px 24px 80px;
-      text-align: center;
-      background: radial-gradient(ellipse 80% 60% at 50% 0%,
-                  rgba(88,166,255,0.08) 0%, transparent 70%);
+      padding: 100px 24px 80px; text-align: center;
+      background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(88,166,255,0.08) 0%, transparent 70%);
     }
     .hero-eyebrow {
       display: inline-block;
-      background: rgba(88,166,255,.12);
-      border: 1px solid rgba(88,166,255,.25);
-      border-radius: 20px;
-      padding: .3em 1em;
-      font-size: .78rem;
-      font-weight: 600;
-      letter-spacing: .06em;
-      text-transform: uppercase;
-      color: var(--accent);
-      margin-bottom: 1.4rem;
+      background: rgba(88,166,255,.12); border: 1px solid rgba(88,166,255,.25);
+      border-radius: 20px; padding: .3em 1em;
+      font-size: .78rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 1.4rem;
     }
-    .hero-sub {
-      font-size: 1.1rem;
-      color: var(--muted);
-      max-width: 680px;
-      margin: 1rem auto 2.5rem;
-    }
+    .hero-sub { font-size: 1.1rem; color: var(--muted); max-width: 680px; margin: 1rem auto 2.5rem; }
     .btn-row { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
     .btn {
       display: inline-flex; align-items: center; gap: .5rem;
-      padding: .65rem 1.6rem;
-      border-radius: var(--radius);
+      padding: .65rem 1.6rem; border-radius: var(--radius);
       font-size: .9rem; font-weight: 600;
       transition: opacity .2s, transform .15s;
       cursor: pointer; border: none;
     }
     .btn:hover { opacity: .85; transform: translateY(-1px); text-decoration: none; }
     .btn-primary { background: var(--accent); color: #0d1117; }
-    .btn-secondary {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--text);
-    }
-
-    /* hero banner image */
-    .hero-img {
-      margin: 3rem auto 0;
-      max-width: 900px;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      overflow: hidden;
-    }
-    /* placeholder shown when no image file exists yet */
-    .img-placeholder {
-      background: var(--bg2);
-      border: 2px dashed var(--border);
-      border-radius: var(--radius);
-      display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
-      gap: .5rem;
-      color: var(--muted);
-      font-size: .85rem;
-      padding: 2.5rem 1rem;
-      text-align: center;
-    }
-    .img-placeholder .ph-icon { font-size: 2.4rem; opacity: .4; }
-    .img-placeholder .ph-label { font-weight: 500; }
-    .img-placeholder .ph-hint { font-size: .78rem; opacity: .6; }
-
-    /* ══════════════════════════════════════════
-       BADGE ROW
-    ══════════════════════════════════════════ */
-    .badge-row {
-      display: flex; justify-content: center; flex-wrap: wrap; gap: .6rem;
-      margin-top: 2rem;
-    }
+    .btn-secondary { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .badge-row { display: flex; justify-content: center; flex-wrap: wrap; gap: .6rem; margin-top: 2rem; }
     .badge {
       display: inline-flex; align-items: center; gap: .4rem;
-      background: var(--bg2);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: .3em .9em;
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 20px; padding: .3em .9em;
       font-size: .78rem; color: var(--muted); font-weight: 500;
     }
     .badge .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
@@ -187,156 +101,119 @@
     .dot-blue   { background: var(--accent); }
     .dot-orange { background: #e3b341; }
 
-    /* ══════════════════════════════════════════
-       LIVE DEMOS GRID
-    ══════════════════════════════════════════ */
-    #demos { background: var(--bg2); border-top: 1px solid var(--border); }
-    .demo-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-      gap: 1.2rem;
-      margin-top: 2rem;
+    /* PAPER FIGURE */
+    .paper-figure {
+      margin: 2.5rem auto 0; max-width: 960px;
+      border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
     }
-    .demo-card {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
+    .paper-figure img { width: 100%; height: auto; display: block; border-radius: 0; }
+    .fig-caption {
+      background: var(--bg2); border-top: 1px solid var(--border);
+      padding: .9rem 1.4rem; font-size: .82rem; color: var(--muted); line-height: 1.6;
+    }
+    .fig-caption strong { color: var(--text); }
+
+    /* SECTION DIVIDER */
+    .section-dark { background: var(--bg2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+
+    /* STAGE CARDS */
+    .stage-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 1.4rem; margin-top: 2rem;
+    }
+    .stage-card {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden;
       transition: border-color .2s, transform .2s;
       display: flex; flex-direction: column;
     }
-    .demo-card:hover { border-color: var(--accent); transform: translateY(-3px); }
-    .demo-thumb {
-      aspect-ratio: 16/9;
-      overflow: hidden;
+    .stage-card:hover { border-color: var(--accent); transform: translateY(-3px); }
+    .stage-card-img { aspect-ratio: 4/3; overflow: hidden; background: var(--bg3); }
+    .stage-card-img img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+    .stage-card-body { padding: 1.1rem 1.2rem 1.3rem; flex: 1; display: flex; flex-direction: column; gap: .5rem; }
+    .stage-num-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 32px; height: 32px; border-radius: 50%;
+      border: 2px solid var(--accent); color: var(--accent);
+      font-size: .85rem; font-weight: 700; flex-shrink: 0;
+      background: rgba(88,166,255,.08);
     }
-    .demo-thumb img { width: 100%; height: 100%; object-fit: cover; }
-    .demo-body { padding: 1rem 1.1rem 1.2rem; flex: 1; display: flex; flex-direction: column; gap: .4rem; }
-    .demo-stage {
-      font-size: .7rem; font-weight: 700; letter-spacing: .07em;
-      text-transform: uppercase; color: var(--accent); opacity: .75;
-    }
-    .demo-title { font-weight: 600; font-size: .95rem; }
-    .demo-desc { font-size: .82rem; color: var(--muted); flex: 1; }
-    .demo-link {
-      margin-top: .8rem;
-      display: inline-flex; align-items: center; gap: .35rem;
-      font-size: .82rem; font-weight: 600; color: var(--accent);
-    }
-    .demo-link:hover { text-decoration: underline; }
-
-    /* ══════════════════════════════════════════
-       TASK PIPELINE
-    ══════════════════════════════════════════ */
-    #pipeline { border-top: 1px solid var(--border); }
-    .pipeline-intro { color: var(--muted); max-width: 700px; margin-bottom: 2.5rem; }
-    .stage-list { display: flex; flex-direction: column; gap: 1.6rem; }
-    .stage-item {
-      display: grid;
-      grid-template-columns: 56px 1fr;
-      gap: 1.2rem;
-      align-items: start;
-    }
-    .stage-num {
-      width: 48px; height: 48px;
-      border-radius: 50%;
-      border: 2px solid var(--border);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 1rem; font-weight: 700; color: var(--accent);
-      flex-shrink: 0;
-      background: var(--bg2);
-    }
-    .stage-content h3 { margin-bottom: .25rem; }
-    .stage-content p { color: var(--muted); font-size: .88rem; }
-    .stage-tags { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
-    .tag {
-      font-size: .7rem; font-weight: 600; padding: .15em .6em;
-      border-radius: 4px;
-    }
+    .stage-header { display: flex; align-items: center; gap: .7rem; }
+    .stage-title { font-weight: 600; font-size: 1rem; }
+    .stage-desc { font-size: .85rem; color: var(--muted); flex: 1; line-height: 1.6; }
+    .stage-tags { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
+    .tag { font-size: .7rem; font-weight: 600; padding: .15em .6em; border-radius: 4px; }
     .tag-blue   { background: rgba(88,166,255,.12); color: var(--accent); }
     .tag-green  { background: rgba(63,185,80,.12);  color: var(--accent2); }
     .tag-orange { background: rgba(227,179,65,.12); color: #e3b341; }
     .tag-red    { background: rgba(247,129,102,.12); color: var(--accent3); }
+    .stage-link { font-size: .82rem; font-weight: 600; color: var(--accent); margin-top: .6rem; display: inline-flex; align-items: center; gap: .3rem; }
+    .stage-link:hover { text-decoration: underline; }
 
-    /* task screenshot strip */
-    .task-strip {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-      gap: .8rem;
-      margin-top: 2.5rem;
+    /* TWO-COLUMN FIGURE GRID */
+    .fig-grid-2 {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 1.2rem; margin-top: 2rem;
     }
-    .task-strip-item { text-align: center; }
-    .task-strip-item img,
-    .task-strip-item .img-placeholder {
-      aspect-ratio: 4/3;
-      object-fit: cover;
+    @media (max-width: 680px) { .fig-grid-2 { grid-template-columns: 1fr; } }
+    .fig-item { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .fig-item img { width: 100%; height: auto; display: block; border-radius: 0; }
+    .fig-item-cap {
+      background: var(--bg2); border-top: 1px solid var(--border);
+      padding: .7rem 1rem; font-size: .79rem; color: var(--muted); line-height: 1.55;
     }
-    .task-strip-item .caption {
-      margin-top: .4rem;
-      font-size: .75rem; color: var(--muted);
-    }
+    .fig-item-cap strong { color: var(--text); font-size: .82rem; }
 
-    /* ══════════════════════════════════════════
-       INSTALL
-    ══════════════════════════════════════════ */
-    #install { background: var(--bg2); border-top: 1px solid var(--border); }
-    .install-tabs { display: flex; gap: .5rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
-    .tab-btn {
-      padding: .4rem 1rem;
-      border-radius: var(--radius);
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--muted);
-      font-size: .85rem; font-weight: 500;
-      cursor: pointer; transition: background .2s, color .2s;
-      font-family: inherit;
+    /* MATH / INSIGHT CARDS */
+    .insight-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1.2rem; margin-top: 2rem;
     }
-    .tab-btn.active, .tab-btn:hover {
-      background: var(--bg3);
-      color: var(--text);
+    .insight-card {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.3rem 1.4rem;
+      display: flex; flex-direction: column; gap: .5rem;
     }
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
+    .insight-card h3 { font-size: 1rem; color: var(--accent); margin-bottom: .2rem; }
+    .insight-card p { font-size: .84rem; color: var(--muted); line-height: 1.6; }
+    .insight-card pre { font-size: .72rem; padding: .7rem .9rem; }
 
-    .step-num {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 22px; height: 22px; border-radius: 50%;
-      background: var(--accent); color: #0d1117;
-      font-size: .7rem; font-weight: 700; flex-shrink: 0;
-      margin-right: .6rem;
+    /* RESIDUAL TABLE */
+    .table-wrap { overflow-x: auto; margin-top: 1.8rem; }
+    table { width: 100%; border-collapse: collapse; font-size: .83rem; }
+    thead th {
+      padding: .5rem .7rem; border-bottom: 2px solid var(--border);
+      text-align: center; font-weight: 600; color: var(--muted);
+      white-space: nowrap;
     }
-    .steps { display: flex; flex-direction: column; gap: 1.2rem; margin-top: 1rem; }
-    .step { display: flex; align-items: flex-start; gap: .6rem; }
-    .step-body { flex: 1; }
-    .step-body p { color: var(--muted); font-size: .88rem; margin-bottom: .5rem; }
+    thead th:first-child { text-align: left; }
+    tbody td {
+      padding: .4rem .7rem; border-bottom: 1px solid var(--border);
+      text-align: center; color: var(--muted);
+    }
+    tbody td:first-child { text-align: left; color: var(--text); font-weight: 500; }
+    tbody tr:hover td { background: var(--bg2); }
+    .check { color: var(--accent2); font-weight: 700; }
+    .dash  { opacity: .3; }
 
-    /* ══════════════════════════════════════════
-       PAPER SECTION
-    ══════════════════════════════════════════ */
-    #paper { border-top: 1px solid var(--border); }
+    /* PAPER SECTION */
     .paper-card {
-      background: var(--bg2);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 2rem 2rem;
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 2rem;
-      align-items: start;
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 14px; padding: 2rem;
+      display: grid; grid-template-columns: 1fr auto;
+      gap: 2rem; align-items: start;
     }
     @media (max-width: 600px) { .paper-card { grid-template-columns: 1fr; } }
-    .paper-title { font-size: 1.25rem; font-weight: 700; margin-bottom: .5rem; }
-    .paper-subtitle { color: var(--muted); font-size: .88rem; margin-bottom: 1.2rem; }
+    .paper-title { font-size: 1.25rem; font-weight: 700; margin-bottom: .4rem; }
+    .paper-authors { font-size: .88rem; color: var(--accent); margin-bottom: .6rem; }
     .paper-abstract {
       color: var(--muted); font-size: .88rem; line-height: 1.7;
-      border-left: 3px solid var(--border);
-      padding-left: 1rem;
-      margin-bottom: 1.2rem;
+      border-left: 3px solid var(--border); padding-left: 1rem; margin-bottom: 1.2rem;
     }
     .bibtex-toggle {
       background: var(--bg3); border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: .5rem 1rem;
+      border-radius: var(--radius); padding: .5rem 1rem;
       font-size: .82rem; color: var(--muted);
       cursor: pointer; font-family: inherit;
       margin-bottom: .5rem; display: block; width: 100%; text-align: left;
@@ -346,774 +223,516 @@
     .bibtex-block { display: none; }
     .bibtex-block.open { display: block; }
 
-    /* ══════════════════════════════════════════
-       REFERENCES
-    ══════════════════════════════════════════ */
-    #refs { background: var(--bg2); border-top: 1px solid var(--border); }
+    /* REFS */
     .ref-list { display: flex; flex-direction: column; gap: 1rem; margin-top: 1.5rem; }
     .ref-item {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 1rem 1.2rem;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1rem 1.2rem;
       display: grid; grid-template-columns: auto 1fr; gap: 1rem; align-items: start;
     }
     .ref-num {
       width: 28px; height: 28px; border-radius: 50%;
       background: var(--bg3); border: 1px solid var(--border);
       display: flex; align-items: center; justify-content: center;
-      font-size: .75rem; font-weight: 700; color: var(--muted);
-      flex-shrink: 0;
+      font-size: .75rem; font-weight: 700; color: var(--muted); flex-shrink: 0;
     }
-    .ref-body .ref-title { font-weight: 600; font-size: .9rem; margin-bottom: .2rem; }
-    .ref-body .ref-authors { font-size: .82rem; color: var(--muted); margin-bottom: .3rem; }
-    .ref-body .ref-venue { font-size: .8rem; color: var(--accent); }
+    .ref-title { font-weight: 600; font-size: .9rem; margin-bottom: .2rem; }
+    .ref-authors { font-size: .82rem; color: var(--muted); margin-bottom: .3rem; }
+    .ref-venue { font-size: .8rem; color: var(--accent); }
 
-    /* ══════════════════════════════════════════
-       FOOTER
-    ══════════════════════════════════════════ */
+    /* FOOTER */
     footer {
-      border-top: 1px solid var(--border);
-      padding: 2rem 24px;
-      text-align: center;
-      color: var(--muted);
-      font-size: .82rem;
+      border-top: 1px solid var(--border); padding: 2rem 24px;
+      text-align: center; color: var(--muted); font-size: .82rem;
     }
     footer a { color: var(--muted); }
     footer a:hover { color: var(--text); }
-
-    /* ══════════════════════════════════════════
-       RESPONSIVE
-    ══════════════════════════════════════════ */
-    @media (max-width: 700px) {
-      .nav-links { display: none; }
-      .paper-card { padding: 1.4rem 1rem; }
-    }
   </style>
 </head>
-
 <body>
 
-<!-- ═══════════════════════════════════════════════
-     NAV
-═══════════════════════════════════════════════ -->
+<!-- NAV -->
 <nav>
   <div class="inner">
     <span class="nav-brand">🚲 From Tricycle to Rider</span>
     <div class="nav-links">
-      <a href="#demos">Live Demos</a>
-      <a href="#gallery">Screenshots</a>
-      <a href="#pipeline">Tasks</a>
-      <a href="#install">Install</a>
+      <a href="#overview">Overview</a>
+      <a href="#stages">Stages</a>
+      <a href="#math">Math</a>
+      <a href="#captures">Captures</a>
+      <a href="#residuals">Residuals</a>
       <a href="#paper">Paper</a>
-      <a href="#refs">References</a>
       <a href="https://github.com/MyelinsheathXD/mujoco_mpc_Bicycle" target="_blank">GitHub ↗</a>
     </div>
   </div>
 </nav>
 
-<!-- ═══════════════════════════════════════════════
-     HERO
-═══════════════════════════════════════════════ -->
+<!-- HERO -->
 <section id="hero">
   <div class="container">
     <div class="hero-eyebrow">MuJoCo MPC · Humanoid Control · Staged Task Design</div>
-
     <h1>From Tricycle<br/>to Rider</h1>
-
     <p class="hero-sub">
-      A six-stage curriculum that teaches a full 23-DoF humanoid body to ride a
-      bicycle — balance, steer, and navigate to targets — built on top of
+      A six-stage curriculum that teaches a full 23-DoF humanoid body to ride a bicycle —
+      balance, steer, and navigate to targets — built on
       <a href="https://github.com/google-deepmind/mujoco_mpc" target="_blank">MuJoCo&nbsp;MPC</a>
       by Google DeepMind.
     </p>
-
     <div class="btn-row">
-      <a class="btn btn-primary" href="viewer/index.html">▶ Open Live Viewer</a>
+      <a class="btn btn-primary" href="viewer/index.html">▶ Live Viewer</a>
       <a class="btn btn-primary" style="background:#ff0000;" href="https://youtu.be/oVxPaQ74YvQ" target="_blank">▶ Watch Video</a>
       <a class="btn btn-secondary" href="https://github.com/MyelinsheathXD/mujoco_mpc_Bicycle" target="_blank">⬡ GitHub</a>
       <a class="btn btn-secondary" href="#paper">📄 Paper</a>
     </div>
-
     <div class="badge-row">
       <span class="badge"><span class="dot dot-green"></span>6 Progressive Tasks</span>
       <span class="badge"><span class="dot dot-blue"></span>MuJoCo MPC (MJPC)</span>
       <span class="badge"><span class="dot dot-blue"></span>CMU Mocap Data</span>
-      <span class="badge"><span class="dot dot-orange"></span>Browser WASM Viewer</span>
+      <span class="badge"><span class="dot dot-orange"></span>Browser WASM Viewers</span>
     </div>
 
-        <!-- Hero video -->
-    <div class="hero-img" style="border-radius:14px; overflow:hidden; border:1px solid var(--border); background:#000;">
-      <video controls autoplay muted loop playsinline
-        style="width:100%; display:block; border-radius:14px; max-height:480px;">
+    <!-- Hero video -->
+    <div class="paper-figure" style="margin-top:3rem;">
+      <video controls autoplay muted loop playsinline style="width:100%; display:block; max-height:480px; background:#000;">
         <source src="assets/MusicQuick.mp4" type="video/mp4" />
       </video>
+      <div class="fig-caption">
+        Full demo — tricycle navigation → bicycle balance → humanoid riding → autonomous target tracking ·
+        <a href="https://youtu.be/oVxPaQ74YvQ" target="_blank">YouTube mirror ↗</a>
+      </div>
     </div>
-    <p style="margin-top:.7rem; font-size:.8rem; color:var(--muted);">
-      <a href="https://youtu.be/oVxPaQ74YvQ" target="_blank">Watch on YouTube ↗</a>
-    </p>
   </div>
 </section>
 
-<!-- ═══════════════════════════════════════════════
-     LIVE DEMOS
-═══════════════════════════════════════════════ -->
-<section id="demos">
+<!-- OVERVIEW / FIG 1 -->
+<section id="overview" class="section-dark">
   <div class="container">
-    <h2>Live Browser Demos</h2>
-    <p style="color:var(--muted); margin-bottom:.5rem;">
-      Each viewer runs the MuJoCo WASM engine + three.js directly in your browser.
-      No install required — click Open to launch.
+    <h2>Six-Stage Task Progression</h2>
+    <p style="color:var(--muted); max-width:760px; margin-bottom:0;">
+      Controlling a bicycle with a full humanoid body couples three deeply entangled sub-problems:
+      balancing an underactuated two-wheeled vehicle, steering toward a moving goal, and animating
+      a 23-DoF body whose posture must look natural while physically transferring force to the handlebars.
+      A single monolithic MPC cost is impractical — the state space is too large and objectives conflict at every timestep.
+      The solution is a <strong style="color:var(--text);">curriculum of six tasks</strong>, each adding exactly one new challenge
+      while inheriting every residual component from the stages before it.
     </p>
 
-    <div class="demo-grid">
+    <div class="paper-figure">
+      <img src="assets/paper/fig1-staged-decomposition.png"
+           alt="Fig. 1 — Staged Task Decomposition and Progression: From Tricycle to Rider"
+           loading="lazy" />
+      <div class="fig-caption">
+        <strong>Fig. 1 — Staged Task Decomposition and Progression.</strong>
+        Left to right, top to bottom: (T1) tricycle navigation with goal-seeking logic,
+        (T2) riderless bicycle balance via steer–roll coupling,
+        (T3) bicycle target tracking with stability gating,
+        (T4) 23-DoF humanoid motion tracking from CMU mocap,
+        (T5) humanoid on bicycle with physical hand–handlebar contact,
+        (T6) full autonomous riding with coordinated lean and natural body motion.
+        Each stage adds exactly one new physical or control challenge.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STAGE CARDS -->
+<section id="stages">
+  <div class="container">
+    <h2>The Six Stages</h2>
+    <p style="color:var(--muted); max-width:760px; margin-bottom:0;">
+      Each stage is a complete, runnable MuJoCo MPC task. No stage discards what came before it —
+      residual components are inherited unchanged, making the final controller fully explainable
+      by tracing back through its building blocks.
+    </p>
+
+    <div class="stage-grid">
 
       <!-- T1 -->
-      <div class="demo-card">
-        <div class="demo-thumb">
-          <img src="assets/task-tricycle-target-tracking.png"
-               alt="Tricycle Target Tracking"
-               onerror="this.parentElement.innerHTML='<div class=\'img-placeholder\'><span class=\'ph-icon\'>🛺</span><span class=\'ph-label\'>Tricycle Target Tracking</span><span class=\'ph-hint\'>Drop task-tricycle-target-tracking.png into docs/assets/</span></div>'" />
+      <div class="stage-card">
+        <div class="stage-card-img">
+          <img src="assets/task-tricycle-target-tracking.png" alt="Stage 1: Tricycle Target Tracking"
+               onerror="this.parentElement.style.background='var(--bg3)'; this.style.display='none'" loading="lazy" />
         </div>
-        <div class="demo-body">
-          <div class="demo-stage">Stage 1</div>
-          <div class="demo-title">Tricycle Target Tracking</div>
-          <div class="demo-desc">Pure-pursuit navigation on a statically stable tricycle.
-            Establishes balance gate and anti-orbit respawn logic.</div>
-          <a class="demo-link" href="viewer_tricycle/index.html" target="_blank">Open Viewer ↗</a>
-        </div>
-      </div>
-
-      <!-- T2 -->
-      <div class="demo-card">
-        <div class="demo-thumb">
-          <img src="assets/task-bicycle-balance.png"
-               alt="Bicycle Balance"
-               onerror="this.parentElement.innerHTML='<div class=\'img-placeholder\'><span class=\'ph-icon\'>⚖️</span><span class=\'ph-label\'>Bicycle Balance</span><span class=\'ph-hint\'>Drop task-bicycle-balance.png into docs/assets/</span></div>'" />
-        </div>
-        <div class="demo-body">
-          <div class="demo-stage">Stage 2</div>
-          <div class="demo-title">Bicycle Balance</div>
-          <div class="demo-desc">Riderless bicycle stays upright via steer–roll coupling.
-            Recovers from perturbations up to ±15° of roll.</div>
-          <a class="demo-link" href="viewer_bikebreak/index.html" target="_blank">Open Viewer ↗</a>
-        </div>
-      </div>
-
-      <!-- T3 -->
-      <div class="demo-card">
-        <div class="demo-thumb">
-          <img src="assets/task-bicycle-target-tracking.png"
-               alt="Bicycle Target Tracking"
-               onerror="this.parentElement.innerHTML='<div class=\'img-placeholder\'><span class=\'ph-icon\'>🎯</span><span class=\'ph-label\'>Bicycle Target Tracking</span><span class=\'ph-hint\'>Drop task-bicycle-target-tracking.png into docs/assets/</span></div>'" />
-        </div>
-        <div class="demo-body">
-          <div class="demo-stage">Stage 3</div>
-          <div class="demo-title">Bicycle Target Tracking</div>
-          <div class="demo-desc">Balance + navigation combined. Stability gate suppresses
-            aggressive steering when leaning. Carrot-pursuit lookahead.</div>
-          <a class="demo-link" href="viewer/index.html" target="_blank">Open Viewer ↗</a>
-        </div>
-      </div>
-
-      <!-- T4 -->
-      <div class="demo-card">
-        <div class="demo-thumb">
-          <img src="assets/task-humanoid-motion-tracking.png"
-               alt="Humanoid Motion Tracking"
-               onerror="this.parentElement.innerHTML='<div class=\'img-placeholder\'><span class=\'ph-icon\'>🕺</span><span class=\'ph-label\'>Humanoid Motion Tracking</span><span class=\'ph-hint\'>Drop task-humanoid-motion-tracking.png into docs/assets/</span></div>'" />
-        </div>
-        <div class="demo-body">
-          <div class="demo-stage">Stage 4</div>
-          <div class="demo-title">Humanoid Motion Tracking</div>
-          <div class="demo-desc">23-DoF humanoid tracks CMU mocap keyframes.
-            18 clips including walking, running, and acrobatics at 30 fps.</div>
-          <a class="demo-link" href="viewer_humanoid/index.html" target="_blank">Open Viewer ↗</a>
-        </div>
-      </div>
-
-      <!-- T5 -->
-      <div class="demo-card">
-        <div class="demo-thumb">
-          <img src="assets/task-humanoid-bike-steering-control.png"
-               alt="Humanoid Bike Steering Control"
-               onerror="this.parentElement.innerHTML='<div class=\'img-placeholder\'><span class=\'ph-icon\'>🏍️</span><span class=\'ph-label\'>Humanoid Bike Steering Control</span><span class=\'ph-hint\'>Drop task-humanoid-bike-steering-control.png into docs/assets/</span></div>'" />
-        </div>
-        <div class="demo-body">
-          <div class="demo-stage">Stage 5</div>
-          <div class="demo-title">Humanoid Bike Steering Control</div>
-          <div class="demo-desc">Humanoid on bicycle for the first time.
-            Upper-body lean, handlebar grip geometry, explicit steer/lean commands.</div>
-          <a class="demo-link" href="viewer_perturbed/index.html" target="_blank">Open Viewer ↗</a>
-        </div>
-      </div>
-
-      <!-- T6 -->
-      <div class="demo-card">
-        <div class="demo-thumb">
-          <img src="assets/task-humanoid-bike-target-tracking.png"
-               alt="Humanoid Bike Target Tracking"
-               onerror="this.parentElement.innerHTML='<div class=\'img-placeholder\'><span class=\'ph-icon\'>🧑‍🦽</span><span class=\'ph-label\'>Humanoid Bike Target Tracking</span><span class=\'ph-hint\'>Drop task-humanoid-bike-target-tracking.png into docs/assets/</span></div>'" />
-        </div>
-        <div class="demo-body">
-          <div class="demo-stage">Stage 6</div>
-          <div class="demo-title">Humanoid Bike Target Tracking</div>
-          <div class="demo-desc">Full system: mocap body, balanced bicycle, autonomous
-            navigation. Coordinated lean, arm asymmetry bias, CoM vibration suppression.</div>
-          <a class="demo-link" href="viewer_bikerider/index.html" target="_blank">Open Viewer ↗</a>
-        </div>
-      </div>
-
-    </div><!-- /demo-grid -->
-
-    <!-- ── YouTube video ── -->
-    <div style="margin-top:2.5rem;">
-      <h3 style="margin-bottom:.8rem; font-size:1rem; color:var(--muted); font-weight:500; letter-spacing:.03em; text-transform:uppercase;">
-        🎬 Full Demo Video
-      </h3>
-            <div style="border-radius:14px; border:1px solid var(--border); overflow:hidden; background:#000;">
-        <video controls autoplay muted loop playsinline
-          style="width:100%; display:block; max-height:520px;">
-          <source src="assets/MusicQuick.mp4" type="video/mp4" />
-          <a href="https://youtu.be/oVxPaQ74YvQ" target="_blank">Watch on YouTube</a>
-        </video>
-      </div>
-      <p style="margin-top:.7rem; font-size:.82rem; color:var(--muted); text-align:center;">
-        Tricycle navigation → bicycle balance → humanoid riding → autonomous target tracking ·
-        <a href="https://youtu.be/oVxPaQ74YvQ" target="_blank">YouTube mirror ↗</a>
-      </p>
-    </div>
-
-  </div>
-</section>
-
-<!-- ═══════════════════════════════════════════════
-     SCREENSHOT GALLERY
-═══════════════════════════════════════════════ -->
-<section id="gallery" style="padding:60px 24px; border-top:1px solid var(--border);">
-  <div class="container">
-    <h2>Screenshots</h2>
-    <p style="color:var(--muted); margin-bottom:1.8rem;">
-      Captured directly from MJPC during development. Each image corresponds to a task stage.
-    </p>
-
-    <!-- Row 1: three gifs from the user -->
-    <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:1.2rem; margin-bottom:1.2rem;">
-
-      <!-- T6: humanoid riding upright -->
-      <figure style="margin:0;">
-        <div style="border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; background:var(--bg2);">
-          <img
-            src="assets/screenshot-t6-riding.gif"
-            alt="T6 — Humanoid riding bicycle upright, blue checkerboard floor"
-            style="width:100%; height:200px; object-fit:cover; display:block; border-radius:var(--radius);"
-            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-          />
-          <!-- fallback if file not yet saved -->
-          <div style="display:none; height:200px; align-items:center; justify-content:center;
-                      flex-direction:column; gap:.5rem; color:var(--muted); font-size:.82rem; padding:1rem; text-align:center;">
-            <span style="font-size:2rem; opacity:.35;">🧑‍🦽</span>
-            <span style="font-weight:500;">T6 — Humanoid Riding</span>
-            <span style="font-size:.74rem; opacity:.6;">Save your first GIF as<br/><code>docs/assets/screenshot-t6-riding.gif</code></span>
+        <div class="stage-card-body">
+          <div class="stage-header">
+            <div class="stage-num-badge">T1</div>
+            <div class="stage-title">Tricycle Target Tracking</div>
           </div>
-        </div>
-        <figcaption style="margin-top:.5rem; font-size:.8rem; color:var(--muted); padding:0 .2rem;">
-          <strong style="color:var(--accent);">T6 · Humanoid Bike Target Tracking</strong><br/>
-          Full 23-DoF humanoid riding autonomously on the bicycle. MuJoCo MPC planner running in real time — MJPC GUI visible left, cost plots right.
-        </figcaption>
-      </figure>
-
-      <!-- T2 / T5: bicycle balance / perturbed fall -->
-      <figure style="margin:0;">
-        <div style="border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; background:var(--bg2);">
-          <img
-            src="assets/screenshot-t2-balance.gif"
-            alt="T2 — Bicycle balance, humanoid falling sideways after perturbation"
-            style="width:100%; height:200px; object-fit:cover; display:block; border-radius:var(--radius);"
-            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-          />
-          <div style="display:none; height:200px; align-items:center; justify-content:center;
-                      flex-direction:column; gap:.5rem; color:var(--muted); font-size:.82rem; padding:1rem; text-align:center;">
-            <span style="font-size:2rem; opacity:.35;">⚖️</span>
-            <span style="font-weight:500;">T2 — Balance / Perturbation</span>
-            <span style="font-size:.74rem; opacity:.6;">Save your second GIF as<br/><code>docs/assets/screenshot-t2-balance.gif</code></span>
-          </div>
-        </div>
-        <figcaption style="margin-top:.5rem; font-size:.8rem; color:var(--muted); padding:0 .2rem;">
-          <strong style="color:var(--accent);">T2 · Bicycle Balance</strong><br/>
-          Riderless bicycle recovering from a lateral perturbation. The steer–roll coupling emergences from MPC sampling — no explicit recovery rule.
-        </figcaption>
-      </figure>
-
-      <!-- T4: humanoid motion tracking -->
-      <figure style="margin:0;">
-        <div style="border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; background:var(--bg2);">
-          <img
-            src="assets/screenshot-t4-mocap.gif"
-            alt="T4 — Humanoid motion tracking, standing pose, CMU mocap"
-            style="width:100%; height:200px; object-fit:cover; display:block; border-radius:var(--radius);"
-            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-          />
-          <div style="display:none; height:200px; align-items:center; justify-content:center;
-                      flex-direction:column; gap:.5rem; color:var(--muted); font-size:.82rem; padding:1rem; text-align:center;">
-            <span style="font-size:2rem; opacity:.35;">🕺</span>
-            <span style="font-weight:500;">T4 — Humanoid Motion Tracking</span>
-            <span style="font-size:.74rem; opacity:.6;">Save your third GIF as<br/><code>docs/assets/screenshot-t4-mocap.gif</code></span>
-          </div>
-        </div>
-        <figcaption style="margin-top:.5rem; font-size:.8rem; color:var(--muted); padding:0 .2rem;">
-          <strong style="color:var(--accent);">T4 · Humanoid Motion Tracking</strong><br/>
-          23-DoF humanoid tracking CMU mocap keyframes in isolation. This stage establishes the pose prior used in all humanoid+bicycle tasks.
-        </figcaption>
-      </figure>
-
-    </div>
-
-    <!-- Save-instructions box -->
-    <div style="background:var(--bg2); border:1px solid var(--border); border-radius:var(--radius);
-                padding:1rem 1.4rem; font-size:.82rem; color:var(--muted);">
-      <strong style="color:var(--text);">📁 To activate these screenshots:</strong>
-      save your three GIFs into <code>docs/assets/</code> with these exact names:<br/>
-      <code>screenshot-t6-riding.gif</code> &nbsp;·&nbsp;
-      <code>screenshot-t2-balance.gif</code> &nbsp;·&nbsp;
-      <code>screenshot-t4-mocap.gif</code><br/>
-      The images will appear automatically — no HTML edits needed.
-    </div>
-
-  </div>
-</section>
-
-<!-- ═══════════════════════════════════════════════
-     TASK PIPELINE
-═══════════════════════════════════════════════ -->
-<section id="pipeline">
-  <div class="container">
-    <h2>Six-Stage Task Curriculum</h2>
-    <p class="pipeline-intro">
-      Each stage adds exactly one new challenge and inherits every residual
-      component from earlier stages unchanged.  No stage discards what came before it.
-    </p>
-
-    <div class="stage-list">
-
-      <div class="stage-item">
-        <div class="stage-num">T1</div>
-        <div class="stage-content">
-          <h3>Tricycle Target Tracking</h3>
-          <p>Statically stable 3-wheeled chassis.  Pure-pursuit curvature toward a mocap target,
-             balance gate <code>exp(−12φ²)</code> that zeroes navigation during lean,
-             and an anti-orbit timer that respawns stuck targets after 2.5 s.</p>
+          <p class="stage-desc">
+            Validates navigation logic on a <em>statically stable</em> tricycle before tackling the unstable bicycle.
+            Introduces the balance gate <code>exp(−12φ²)</code> that zeros all navigation residuals when the chassis
+            leans, enforcing balance-first priority. Pure-pursuit curvature law navigates to mocap targets;
+            an anti-orbit timer respawns stuck targets after 2.5 s of circling.
+          </p>
           <div class="stage-tags">
             <span class="tag tag-blue">Navigation</span>
             <span class="tag tag-green">Balance Gate</span>
             <span class="tag tag-orange">Static Stability</span>
           </div>
+          <a class="stage-link" href="viewer_tricycle/index.html" target="_blank">▶ Open Viewer ↗</a>
         </div>
       </div>
 
-      <div class="stage-item">
-        <div class="stage-num">T2</div>
-        <div class="stage-content">
-          <h3>Bicycle Balance</h3>
-          <p>Riderless bicycle.  Steer–roll coupling via front-fork tilt sensor.
-             Inverted-pendulum CoM residual with cubic hardening near the tipping point.
-             Recovers from ±15° perturbations within 1–2 s.</p>
+      <!-- T2 -->
+      <div class="stage-card">
+        <div class="stage-card-img">
+          <img src="assets/task-bicycle-balance.png" alt="Stage 2: Bicycle Balance"
+               onerror="this.parentElement.style.background='var(--bg3)'; this.style.display='none'" loading="lazy" />
+        </div>
+        <div class="stage-card-body">
+          <div class="stage-header">
+            <div class="stage-num-badge">T2</div>
+            <div class="stage-title">Bicycle Balance</div>
+          </div>
+          <p class="stage-desc">
+            Strips navigation entirely to focus on the core physics challenge: keeping a riderless bicycle upright
+            at 2–4 m/s, where the unstable roll mode has a time constant of 1–2 s. Recovery requires steering into
+            the fall. The residual encodes the nominal counter-steer relationship
+            <code>δ − 1.8φ</code> without hardcoding direction — the MPC discovers the correct trajectory
+            through sampling. Recovers from perturbations up to ±15° of roll.
+          </p>
           <div class="stage-tags">
             <span class="tag tag-red">Underactuated Balance</span>
             <span class="tag tag-blue">Steer–Roll Coupling</span>
             <span class="tag tag-green">CoM Slider</span>
           </div>
+          <a class="stage-link" href="viewer_bikebreak/index.html" target="_blank">▶ Open Viewer ↗</a>
         </div>
       </div>
 
-      <div class="stage-item">
-        <div class="stage-num">T3</div>
-        <div class="stage-content">
-          <h3>Bicycle Target Tracking</h3>
-          <p>Balance + navigation on the unstable bicycle.  A continuous stability gate
-             <code>clamp(1 − 0.75·instability, 0.15, 1)</code> scales all navigation
-             objectives.  Coordinated-turn lean angle <code>arctan(v²κ/g)</code>.
-             Carrot-pursuit lookahead up to 16 m.</p>
+      <!-- T3 -->
+      <div class="stage-card">
+        <div class="stage-card-img">
+          <img src="assets/task-bicycle-target-tracking.png" alt="Stage 3: Bicycle Target Tracking"
+               onerror="this.parentElement.style.background='var(--bg3)'; this.style.display='none'" loading="lazy" />
+        </div>
+        <div class="stage-card-body">
+          <div class="stage-header">
+            <div class="stage-num-badge">T3</div>
+            <div class="stage-title">Bicycle Target Tracking</div>
+          </div>
+          <p class="stage-desc">
+            First task where balance and navigation must coexist on the unstable bicycle. A continuous
+            <em>stability gate</em> in [0.15, 1.0] scales all navigation objectives by
+            <code>clamp(1 − 0.75·I, 0.15, 1.0)</code>. Near the stability margin the gate suppresses
+            navigation to 15% so the balance controller operates almost unimpeded. Coordinated turn lean
+            <code>arctan(v²κ/g)</code> prevents skidding. A carrot lookahead point up to 16 m smooths
+            the approach path.
+          </p>
           <div class="stage-tags">
             <span class="tag tag-red">Balance + Navigation</span>
             <span class="tag tag-blue">Stability Gate</span>
             <span class="tag tag-orange">Coordinated Lean</span>
           </div>
+          <a class="stage-link" href="viewer/index.html" target="_blank">▶ Open Viewer ↗</a>
         </div>
       </div>
 
-      <div class="stage-item">
-        <div class="stage-num">T4</div>
-        <div class="stage-content">
-          <h3>Humanoid Motion Tracking</h3>
-          <p>23-DoF humanoid tracks 18 CMU mocap clips (1 834 keyframes at 30 fps)
-             via linear keyframe interpolation.  Root-pelvis anchoring prevents
-             the reference from drifting away from the simulated body across cycles.</p>
+      <!-- T4 -->
+      <div class="stage-card">
+        <div class="stage-card-img">
+          <img src="assets/task-humanoid-motion-tracking.png" alt="Stage 4: Humanoid Motion Tracking"
+               onerror="this.parentElement.style.background='var(--bg3)'; this.style.display='none'" loading="lazy" />
+        </div>
+        <div class="stage-card-body">
+          <div class="stage-header">
+            <div class="stage-num-badge">T4</div>
+            <div class="stage-title">Humanoid Motion Tracking</div>
+          </div>
+          <p class="stage-desc">
+            Abandons the bicycle to establish the mocap playback pipeline in isolation. The 23-DoF humanoid
+            tracks 18 clips from the CMU Motion Capture Database (1,834 keyframes at 30 fps). Consecutive
+            frames are linearly interpolated for smooth time-varying references. The pelvis XY position is
+            anchored at each cycle boundary so the reference never teleports away from the simulated body.
+            This pipeline feeds directly into Stages 5 and 6.
+          </p>
           <div class="stage-tags">
             <span class="tag tag-blue">CMU Mocap</span>
             <span class="tag tag-green">Keyframe Interpolation</span>
             <span class="tag tag-orange">Root Anchoring</span>
           </div>
+          <a class="stage-link" href="viewer_humanoid/index.html" target="_blank">▶ Open Viewer ↗</a>
         </div>
       </div>
 
-      <div class="stage-item">
-        <div class="stage-num">T5</div>
-        <div class="stage-content">
-          <h3>Humanoid Bike Steering Control</h3>
-          <p>First task with the human on the bicycle.  Bike-frame yaw alignment
-             rotates the entire mocap reference to match the bicycle's forward direction.
-             Upper-body lateral lean around a seat-height pivot.
-             Handlebar grip geometry computed from steer axis kinematics.
-             Virtual <code>lean_command</code> / <code>steer_command</code> actuators.</p>
+      <!-- T5 -->
+      <div class="stage-card">
+        <div class="stage-card-img">
+          <img src="assets/task-humanoid-bike-steering-control.png" alt="Stage 5: Humanoid Bike Steering Control"
+               onerror="this.parentElement.style.background='var(--bg3)'; this.style.display='none'" loading="lazy" />
+        </div>
+        <div class="stage-card-body">
+          <div class="stage-header">
+            <div class="stage-num-badge">T5</div>
+            <div class="stage-title">Humanoid Bike Steering Control</div>
+          </div>
+          <p class="stage-desc">
+            First task with the humanoid on the bicycle. Three new geometric mechanisms fuse the human pose
+            with the moving bicycle: (1) bike-frame yaw alignment rotates all 16 mocap targets to match the
+            bicycle's forward heading; (2) upper-body lateral lean rotates head, elbows and shoulders around
+            a seat-height pivot; (3) handlebar grip geometry computes world-frame grip targets from the steer
+            axis kinematics, creating a physical force channel from the humanoid's arms to the handlebars.
+          </p>
           <div class="stage-tags">
             <span class="tag tag-red">Humanoid on Bicycle</span>
             <span class="tag tag-blue">Yaw Alignment</span>
             <span class="tag tag-green">Grip Geometry</span>
             <span class="tag tag-orange">Body Lean</span>
           </div>
+          <a class="stage-link" href="viewer_perturbed/index.html" target="_blank">▶ Open Viewer ↗</a>
         </div>
       </div>
 
-      <div class="stage-item">
-        <div class="stage-num">T6</div>
-        <div class="stage-content">
-          <h3>Humanoid Bike Target Tracking</h3>
-          <p>Full autonomous riding.  Four-state navigation machine (Startup → Turn →
-             Align → Approach).  Velocity-dependent steer envelope (42° at 1.2 m/s →
-             12° at 4.2 m/s).  Coordinated lean with rotational-acceleration feedforward.
-             Arm asymmetry bias (passive arm effort ×3.5), delta-u smoothness penalty,
-             and CoM vibration suppression.</p>
+      <!-- T6 -->
+      <div class="stage-card">
+        <div class="stage-card-img">
+          <img src="assets/task-humanoid-bike-target-tracking.png" alt="Stage 6: Humanoid Bike Target Tracking"
+               onerror="this.parentElement.style.background='var(--bg3)'; this.style.display='none'" loading="lazy" />
+        </div>
+        <div class="stage-card-body">
+          <div class="stage-header">
+            <div class="stage-num-badge">T6</div>
+            <div class="stage-title">Humanoid Bike Target Tracking</div>
+          </div>
+          <p class="stage-desc">
+            Full autonomous system. No external steering or lean commands — a four-state navigation machine
+            (Startup → Turn → Align → Approach) computes both in real time. Max steering decreases from 42° at
+            1.2 m/s to 12° at 4.2 m/s. An arm-asymmetry bias penalizes the passive arm up to 3.5× during turns
+            to prevent co-contraction. A slow DC velocity filter (α = 0.04) suppresses high-frequency CoM
+            vibration. Navigates to random targets up to 28 m away.
+          </p>
           <div class="stage-tags">
             <span class="tag tag-red">Full System</span>
             <span class="tag tag-blue">State Machine</span>
             <span class="tag tag-green">Arm Asymmetry</span>
             <span class="tag tag-orange">Vibration Suppression</span>
           </div>
+          <a class="stage-link" href="viewer_bikerider/index.html" target="_blank">▶ Open Viewer ↗</a>
         </div>
       </div>
 
-    </div><!-- /stage-list -->
-
-    <!-- Task screenshot strip -->
-    <div class="task-strip">
-      <div class="task-strip-item">
-        <img src="assets/task-tricycle-target-tracking.png" alt="T1"
-             onerror="this.outerHTML='<div class=\'img-placeholder\'><span class=\'ph-icon\'>🛺</span><span class=\'ph-hint\'>T1 screenshot</span></div>'" />
-        <div class="caption">T1 — Tricycle</div>
-      </div>
-      <div class="task-strip-item">
-        <img src="assets/task-bicycle-balance.png" alt="T2"
-             onerror="this.outerHTML='<div class=\'img-placeholder\'><span class=\'ph-icon\'>⚖️</span><span class=\'ph-hint\'>T2 screenshot</span></div>'" />
-        <div class="caption">T2 — Balance</div>
-      </div>
-      <div class="task-strip-item">
-        <img src="assets/task-bicycle-target-tracking.png" alt="T3"
-             onerror="this.outerHTML='<div class=\'img-placeholder\'><span class=\'ph-icon\'>🎯</span><span class=\'ph-hint\'>T3 screenshot</span></div>'" />
-        <div class="caption">T3 — Bike Nav</div>
-      </div>
-      <div class="task-strip-item">
-        <img src="assets/task-humanoid-motion-tracking.png" alt="T4"
-             onerror="this.outerHTML='<div class=\'img-placeholder\'><span class=\'ph-icon\'>🕺</span><span class=\'ph-hint\'>T4 screenshot</span></div>'" />
-        <div class="caption">T4 — Mocap</div>
-      </div>
-      <div class="task-strip-item">
-        <img src="assets/task-humanoid-bike-steering-control.png" alt="T5"
-             onerror="this.outerHTML='<div class=\'img-placeholder\'><span class=\'ph-icon\'>🏍️</span><span class=\'ph-hint\'>T5 screenshot</span></div>'" />
-        <div class="caption">T5 — Steering</div>
-      </div>
-      <div class="task-strip-item">
-        <img src="assets/task-humanoid-bike-target-tracking.png" alt="T6"
-             onerror="this.outerHTML='<div class=\'img-placeholder\'><span class=\'ph-icon\'>🧑‍🦽</span><span class=\'ph-hint\'>T6 screenshot</span></div>'" />
-        <div class="caption">T6 — Full Ride</div>
-      </div>
-    </div>
-
-  </div>
-</section>
-
-<!-- ═══════════════════════════════════════════════
-     BOTTOM STAGE SUMMARY
-═══════════════════════════════════════════════ -->
-<section id="bottom-stage-summary"
-     style="padding: 40px 24px; background: var(--bg2); border-top: 1px solid var(--border);
-            text-align: center; margin-top: auto;">
-  <div class="container">
-    <h2 style="margin-bottom: 1.5rem; color: var(--accent);">Six-Stage Viewer Progression</h2>
-    <div style="display: inline-flex; gap: 8px; flex-wrap: wrap; justify-content: center;
-                margin: 0 auto; max-width: 900px;">
-      <!-- T1 -->
-      <div style="flex: 0 0 120px; aspect-ratio: 16/9; margin: 4px;">
-        <img src="assets/task-tricycle-target-tracking.png"
-             alt="T1 — Tricycle Target Tracking"
-             onerror="this.style.display='none'; this.parentElement.innerHTML='<div style=\\\"display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:.5rem;color:var(--muted);font-size:.82rem;padding:1rem;text-align:center;\\\"><span style=\\\"font-size:2rem;opacity:.35;">🛺</span><span style=\\\"font-weight:500;\\\">T1</span><span style=\\\"font-size:.74rem;opacity:.6;\\\">Tricycle Target Tracking</span></div>'"
-             style="width:100%; height:100%; object-fit:cover; border-radius:8px;" />
-        <div style="margin-top:4px; font-size:.7rem; color:var(--muted);">T1</div>
-      </div>
-      <!-- T2 -->
-      <div style="flex: 0 0 120px; aspect-ratio: 16/9; margin: 4px;">
-        <img src="assets/task-bicycle-balance.png"
-             alt="T2 — Bicycle Balance"
-             onerror="this.style.display='none'; this.parentElement.innerHTML='<div style=\\\"display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:.5rem;color:var(--muted);font-size:.82rem;padding:1rem;text-align:center;\\\"><span style=\\\"font-size:2rem;opacity:.35;">⚖️</span><span style=\\\"font-weight:500;\\\">T2</span><span style=\\\"font-size:.74rem;opacity:.6;\\\">Bicycle Balance</span></div>'"
-             style="width:100%; height:100%; object-fit:cover; border-radius:8px;" />
-        <div style="margin-top:4px; font-size:.7rem; color:var(--muted);">T2</div>
-      </div>
-      <!-- T3 -->
-      <div style="flex: 0 0 120px; aspect-ratio: 16/9; margin: 4px;">
-        <img src="assets/task-bicycle-target-tracking.png"
-             alt="T3 — Bicycle Target Tracking"
-             onerror="this.style.display='none'; this.parentElement.innerHTML='<div style=\\\"display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:.5rem;color:var(--muted);font-size:.82rem;padding:1rem;text-align:center;\\\"><span style=\\\"font-size:2rem;opacity:.35;">🎯</span><span style=\\\"font-weight:500;\\\">T3</span><span style=\\\"font-size:.74rem;opacity:.6;\\\">Bicycle Target Tracking</span></div>'"
-             style="width:100%; height:100%; object-fit:cover; border-radius:8px;" />
-        <div style="margin-top:4px; font-size:.7rem; color:var(--muted);">T3</div>
-      </div>
-      <!-- T4 -->
-      <div style="flex: 0 0 120px; aspect-ratio: 16/9; margin: 4px;">
-        <img src="assets/task-humanoid-motion-tracking.png"
-             alt="T4 — Humanoid Motion Tracking"
-             onerror="this.style.display='none'; this.parentElement.innerHTML='<div style=\\\"display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:.5rem;color:var(--muted);font-size:.82rem;padding:1rem;text-align:center;\\\"><span style=\\\"font-size:2rem;opacity:.35;">🕺</span><span style=\\\"font-weight:500;\\\">T4</span><span style=\\\"font-size:.74rem;opacity:.6;\\\">Humanoid Motion Tracking</span></div>'"
-             style="width:100%; height:100%; object-fit:cover; border-radius:8px;" />
-        <div style="margin-top:4px; font-size:.7rem; color:var(--muted);">T4</div>
-      </div>
-      <!-- T5 -->
-      <div style="flex: 0 0 120px; aspect-ratio: 16/9; margin: 4px;">
-        <img src="assets/task-humanoid-bike-steering-control.png"
-             alt="T5 — Humanoid Bike Steering Control"
-             onerror="this.style.display='none'; this.parentElement.innerHTML='<div style=\\\"display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:.5rem;color:var(--muted);font-size:.82rem;padding:1rem;text-align:center;\\\"><span style=\\\"font-size:2rem;opacity:.35;">🏍️</span><span style=\\\"font-weight:500;\\\">T5</span><span style=\\\"font-size:.74rem;opacity:.6;\\\">Steering Control</span></div>'"
-             style="width:100%; height:100%; object-fit:cover; border-radius:8px;" />
-        <div style="margin-top:4px; font-size:.7rem; color:var(--muted);">T5</div>
-      </div>
-      <!-- T6 -->
-      <div style="flex: 0 0 120px; aspect-ratio: 16/9; margin: 4px;">
-        <img src="assets/task-humanoid-bike-target-tracking.png"
-             alt="T6 — Humanoid Bike Target Tracking"
-             onerror="this.style.display='none'; this.parentElement.innerHTML='<div style=\\\"display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:.5rem;color:var(--muted);font-size:.82rem;padding:1rem;text-align:center;\\\"><span style=\\\"font-size:2rem;opacity:.35;">🧑‍🦽</span><span style=\\\"font-weight:500;\\\">T6</span><span style=\\\"font-size:.74rem;opacity:.6;\\\">Full Ride</span></div>'"
-             style="width:100%; height:100%; object-fit:cover; border-radius:8px;" />
-        <div style="margin-top:4px; font-size:.7rem; color:var(--muted);">T6</div>
-      </div>
     </div>
   </div>
 </section>
 
-<!-- ═══════════════════════════════════════════════
-     INSTALL
-═══════════════════════════════════════════════ -->
-<section id="install">
+<!-- MATH / FIG 2 -->
+<section id="math" class="section-dark">
   <div class="container">
-    <h2>Installation</h2>
-    <p style="color:var(--muted); margin-bottom:1.5rem;">
-      This project extends
-      <a href="https://github.com/google-deepmind/mujoco_mpc" target="_blank">MuJoCo MPC</a>
-      by Google DeepMind.  Build MJPC first, then drop in the bicycle tasks.
+    <h2>Mathematical Control Logic</h2>
+    <p style="color:var(--muted); max-width:760px; margin-bottom:0;">
+      Four interconnected mechanisms govern the entire system. The figure below is taken directly
+      from the research paper.
     </p>
 
-    <div class="install-tabs">
-      <button class="tab-btn active" onclick="switchTab(event,'linux')">Ubuntu 20.04</button>
-      <button class="tab-btn" onclick="switchTab(event,'mac')">macOS 12</button>
-      <button class="tab-btn" onclick="switchTab(event,'windows')">Windows</button>
-    </div>
-
-    <!-- LINUX -->
-    <div class="tab-panel active" id="tab-linux">
-      <div class="steps">
-        <div class="step">
-          <span class="step-num">1</span>
-          <div class="step-body">
-            <h3>Install system dependencies</h3>
-            <pre>sudo apt-get update && sudo apt-get install \
-  cmake libgl1-mesa-dev libxinerama-dev libxcursor-dev \
-  libxrandr-dev libxi-dev ninja-build zlib1g-dev clang-12</pre>
-          </div>
-        </div>
-        <div class="step">
-          <span class="step-num">2</span>
-          <div class="step-body">
-            <h3>Clone this repository</h3>
-            <pre>git clone https://github.com/MyelinsheathXD/mujoco_mpc_Bicycle
-cd mujoco_mpc_Bicycle</pre>
-          </div>
-        </div>
-        <div class="step">
-          <span class="step-num">3</span>
-          <div class="step-body">
-            <h3>Configure with CMake</h3>
-            <pre>mkdir build && cd build
-cmake .. \
-  -DCMAKE_BUILD_TYPE=Release \
-  -G Ninja \
-  -DCMAKE_C_COMPILER=clang-12 \
-  -DCMAKE_CXX_COMPILER=clang++-12 \
-  -DMJPC_BUILD_GRPC_SERVICE=ON</pre>
-            <p>gRPC is a large dependency — allow 10–20 minutes on first run.</p>
-          </div>
-        </div>
-        <div class="step">
-          <span class="step-num">4</span>
-          <div class="step-body">
-            <h3>Build</h3>
-            <pre>cmake --build . --config=Release</pre>
-          </div>
-        </div>
-        <div class="step">
-          <span class="step-num">5</span>
-          <div class="step-body">
-            <h3>Run MJPC</h3>
-            <pre>cd bin && ./mjpc</pre>
-            <p>Select any <strong>Bicycle</strong> or <strong>Humanoid Bike</strong> task from
-               the Task drop-down in the GUI.</p>
-          </div>
-        </div>
+    <div class="paper-figure">
+      <img src="assets/paper/fig2-control-logic.png"
+           alt="Fig. 2 — Mathematical Control Logic and Physics Formulation"
+           loading="lazy" />
+      <div class="fig-caption">
+        <strong>Fig. 2 — Mathematical Control Logic and Physics Formulation.</strong>
+        (A) Stability gate and balance-priority receding-horizon MPC loop — the instability metric
+        I = |φ|/0.34 + |dφ|/1.35 feeds a gate σ that scales the navigation weight.
+        (B) Coordinated turn lean physics — gravity, centrifugal force, and lateral friction set the
+        required lean angle φ<sub>target</sub> = arctan(a<sub>lat</sub>/g).
+        (C) Pure-pursuit curvature κ = 2 sin(ψ<sub>err</sub>) / max(d, 0.6) and carrot-point navigation.
+        (D) Handlebar grip kinematics, arm-asymmetry force bias w<sup>L,R</sup><sub>effort</sub>, and
+        delta-u smoothness penalty Σ w<sub>du</sub>(u<sub>t</sub> − u<sub>t−1</sub>)².
       </div>
     </div>
 
-    <!-- MACOS -->
-    <div class="tab-panel" id="tab-mac">
-      <div class="steps">
-        <div class="step">
-          <span class="step-num">1</span>
-          <div class="step-body">
-            <h3>Install Xcode and Homebrew dependencies</h3>
-            <pre>xcode-select --install
-brew install ninja zlib</pre>
-          </div>
-        </div>
-        <div class="step">
-          <span class="step-num">2</span>
-          <div class="step-body">
-            <h3>Clone and configure</h3>
-            <pre>git clone https://github.com/MyelinsheathXD/mujoco_mpc_Bicycle
-cd mujoco_mpc_Bicycle
-mkdir build && cd build
-cmake .. \
-  -DCMAKE_BUILD_TYPE=Release \
-  -G Ninja \
-  -DMJPC_BUILD_GRPC_SERVICE=ON</pre>
-          </div>
-        </div>
-        <div class="step">
-          <span class="step-num">3</span>
-          <div class="step-body">
-            <h3>Build and run</h3>
-            <pre>cmake --build . --config=Release
-cd bin && ./mjpc</pre>
-          </div>
+    <!-- Key insight cards -->
+    <div class="insight-grid">
+
+      <div class="insight-card">
+        <h3>A. Stability Gate</h3>
+        <p>All navigation residuals are multiplied by a continuous gate that smoothly zeroes out
+           goal-chasing when the bicycle is leaning. This makes balance-first priority explicit and tunable.</p>
+        <pre>I = |φ|/0.34 + |φ̇|/1.35
+σ = clamp(1 − 0.75·I, 0.15, 1.0)</pre>
+        <p>At ≈20° lean, navigation is suppressed to 15% of its nominal value.</p>
+      </div>
+
+      <div class="insight-card">
+        <h3>B. Coordinated Turn Lean</h3>
+        <p>Navigating a turn without skidding requires leaning inward. The lateral acceleration
+           accounts for centripetal force, yaw-rate damping, and rotational acceleration feedforward.</p>
+        <pre>a_lat = v²tan(δ)/L + 0.35·v·ψ̇ + 0.18·v·δ̇/L
+φ_target = arctan(a_lat / g)</pre>
+      </div>
+
+      <div class="insight-card">
+        <h3>C. Pure-Pursuit Navigation</h3>
+        <p>A carrot point placed at lookahead distance d<sub>L</sub> = min(d<sub>target</sub>, 16 m)
+           prevents over-correction at large distances. The curvature law with extra gain breaks
+           near-perpendicular approach deadlocks.</p>
+        <pre>κ = 2·sin(ψ_err) / max(d, 0.6)
+δ_target = −arctan(L · κ)</pre>
+      </div>
+
+      <div class="insight-card">
+        <h3>D. Arm Asymmetry Bias</h3>
+        <p>When steering left, the left arm drives and the right arm relaxes. Penalizing the
+           passive arm's effort prevents symmetric co-contraction that would generate large handlebar
+           forces without producing net rotation.</p>
+        <pre>w_effort^passive = 1 + max(0, ±steer_bias) · 2.5</pre>
+        <p>The passive elbow target also shifts backward and outward to match natural riding posture.</p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- SIMULATION CAPTURES / FIG 3 -->
+<section id="captures">
+  <div class="container">
+    <h2>Simulation Captures</h2>
+    <p style="color:var(--muted); max-width:760px; margin-bottom:0;">
+      Screenshots captured directly from MuJoCo MPC during development, one per task stage.
+    </p>
+
+    <div class="fig-grid-2" style="margin-top:1.8rem;">
+
+      <div class="fig-item">
+        <img src="assets/paper/fig3a-stage1-tricycle.png" alt="Stage 1: Tricycle platform" loading="lazy" />
+        <div class="fig-item-cap">
+          <strong>(a) Stage 1 — Tricycle platform.</strong>
+          Statically stable 3-wheeled chassis navigating to a goal marker.
+          Validates the pure-pursuit curvature law and balance gate before introducing instability.
         </div>
       </div>
-    </div>
 
-    <!-- WINDOWS -->
-    <div class="tab-panel" id="tab-windows">
-      <div class="steps">
-        <div class="step">
-          <span class="step-num">1</span>
-          <div class="step-body">
-            <h3>Prerequisites</h3>
-            <p>Install <a href="https://visualstudio.microsoft.com/" target="_blank">Visual Studio 2022</a>
-               (with C++ workload), <a href="https://cmake.org/" target="_blank">CMake ≥ 3.24</a>,
-               and <a href="https://ninja-build.org/" target="_blank">Ninja</a>.</p>
-          </div>
-        </div>
-        <div class="step">
-          <span class="step-num">2</span>
-          <div class="step-body">
-            <h3>Clone and open in VS Code</h3>
-            <pre>git clone https://github.com/MyelinsheathXD/mujoco_mpc_Bicycle</pre>
-            <p>Open the folder in VS Code, install the CMake Tools and C/C++ extensions,
-               set compiler to <code>cl.exe</code>, select <code>Release</code> configuration,
-               and build the <code>mjpc</code> target.</p>
-          </div>
-        </div>
-        <div class="step">
-          <span class="step-num">3</span>
-          <div class="step-body">
-            <h3>Run</h3>
-            <pre>build\bin\Release\mjpc.exe</pre>
-            <p>Windows support is not officially tested but works in practice.
-               See the
-               <a href="https://github.com/MyelinsheathXD/mujoco_mpc_Bicycle/blob/main/docs/RUNNING_MJPC.md"
-                  target="_blank">Running MJPC guide</a> for task-selection details.</p>
-          </div>
+      <div class="fig-item">
+        <img src="assets/paper/fig3b-stage2-bike-balance.png" alt="Stage 2: Riderless bike balance" loading="lazy" />
+        <div class="fig-item-cap">
+          <strong>(b) Stage 2 — Riderless bicycle balance.</strong>
+          The bicycle keeps itself upright via steer–roll coupling. Roll angle φ and fork tilt are
+          the primary sensor inputs; the MPC discovers the correct counter-steer through sampling.
         </div>
       </div>
-    </div>
 
-    <!-- task selection guide -->
-    <div style="margin-top:2.5rem; background:var(--bg); border:1px solid var(--border);
-                border-radius:var(--radius); padding:1.4rem 1.6rem;">
-      <h3 style="margin-bottom:.8rem;">Selecting a Bicycle Task in the GUI</h3>
-      <p style="color:var(--muted); font-size:.88rem; margin-bottom:.8rem;">
-        Once MJPC is running, use the <strong>Task</strong> panel on the left to choose
-        any of the six bicycle tasks:
-      </p>
-      <table style="width:100%; border-collapse:collapse; font-size:.85rem;">
+      <div class="fig-item">
+        <img src="assets/paper/fig3c-stage2-steer-alignment.png" alt="Stage 2: Top-down steer alignment" loading="lazy" />
+        <div class="fig-item-cap">
+          <strong>(c) Stage 2 — Top-down steer alignment.</strong>
+          Bird's-eye view showing the front wheel steering into the fall direction to shift the
+          contact patch back under the center of mass. The nominal relationship is δ ≈ 1.8φ.
+        </div>
+      </div>
+
+      <div class="fig-item">
+        <img src="assets/paper/fig3d-stage3-bike-target-tracking.png" alt="Stage 3: Bicycle target tracking" loading="lazy" />
+        <div class="fig-item-cap">
+          <strong>(d) Stage 3 — Bicycle target tracking.</strong>
+          Balance and navigation coexist on the unstable bicycle. The carrot point (orange) is placed
+          on the line to the goal at lookahead distance, smoothing the approach trajectory.
+        </div>
+      </div>
+
+      <div class="fig-item">
+        <img src="assets/paper/fig3e-stage4-mocap-tracking.png" alt="Stage 4: Humanoid mocap tracking" loading="lazy" />
+        <div class="fig-item-cap">
+          <strong>(e) Stage 4 — Humanoid mocap tracking.</strong>
+          23-DoF humanoid tracks CMU motion capture keyframes. 18 clips (walking, running, acrobatics)
+          at 30 fps. The pelvis is anchored at each cycle boundary to prevent reference drift.
+        </div>
+      </div>
+
+      <div class="fig-item">
+        <img src="assets/paper/fig3f-stage5-seated-steering.png" alt="Stage 5: Seated humanoid steering" loading="lazy" />
+        <div class="fig-item-cap">
+          <strong>(f) Stage 5 — Seated humanoid steering.</strong>
+          First task with the human on the bicycle. Bike-frame yaw alignment rotates all mocap targets
+          to match the bicycle heading. Upper-body lean and handlebar grip kinematics are active.
+        </div>
+      </div>
+
+      <div class="fig-item">
+        <img src="assets/paper/fig3g-stage6-dynamic-lean.png" alt="Stage 6: Dynamic lean rear view" loading="lazy" />
+        <div class="fig-item-cap">
+          <strong>(g) Stage 6 — Dynamic lean (rear view).</strong>
+          Coordinated turn lean computed autonomously from lateral acceleration estimate. The lean
+          command is smoothed (α = 0.18–0.28) and clamped to ±22° to prevent over-correction.
+        </div>
+      </div>
+
+      <div class="fig-item">
+        <img src="assets/paper/fig3h-stage6-target-riding.png" alt="Stage 6: Autonomous target riding" loading="lazy" />
+        <div class="fig-item-cap">
+          <strong>(h) Stage 6 — Autonomous target riding.</strong>
+          Full system: 23-DoF humanoid navigates to randomly placed targets up to 28 m away.
+          Steering, lean, speed, and body pose are all computed in real time by the MPC + state machine.
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- RESIDUAL TRANSFER TABLE -->
+<section id="residuals" class="section-dark">
+  <div class="container">
+    <h2>Residual Transfer Across Stages</h2>
+    <p style="color:var(--muted); max-width:780px;">
+      The progressive structure is not merely pedagogical. Each residual component from an earlier task
+      appears unchanged in all later tasks that need it. No component is ever discarded — this means
+      debugging is straightforward: if the final task fails in balance, the balance residual can be
+      tested in isolation in Task 2.
+    </p>
+    <div class="table-wrap">
+      <table>
         <thead>
-          <tr style="border-bottom:1px solid var(--border); color:var(--muted);">
-            <th style="text-align:left; padding:.4rem .6rem;">Task name in GUI</th>
-            <th style="text-align:left; padding:.4rem .6rem;">Stage</th>
-            <th style="text-align:left; padding:.4rem .6rem;">Key sliders</th>
+          <tr>
+            <th>Residual Component</th>
+            <th>T1</th><th>T2</th><th>T3</th><th>T4</th><th>T5</th><th>T6</th>
           </tr>
         </thead>
-        <tbody style="color:var(--text);">
-          <tr style="border-bottom:1px solid var(--border);">
-            <td style="padding:.4rem .6rem;"><code>Tricycle Target Tracking</code></td>
-            <td style="padding:.4rem .6rem;">T1</td>
-            <td style="padding:.4rem .6rem; color:var(--muted);">Speed, MinRadius, ArenaRadius</td>
-          </tr>
-          <tr style="border-bottom:1px solid var(--border);">
-            <td style="padding:.4rem .6rem;"><code>Bicycle Balance</code></td>
-            <td style="padding:.4rem .6rem;">T2</td>
-            <td style="padding:.4rem .6rem; color:var(--muted);">TargetSpeed</td>
-          </tr>
-          <tr style="border-bottom:1px solid var(--border);">
-            <td style="padding:.4rem .6rem;"><code>Bicycle Target Tracking</code></td>
-            <td style="padding:.4rem .6rem;">T3</td>
-            <td style="padding:.4rem .6rem; color:var(--muted);">MaxSpeed, AutoRespawn, SpawnDist</td>
-          </tr>
-          <tr style="border-bottom:1px solid var(--border);">
-            <td style="padding:.4rem .6rem;"><code>Humanoid Motion Tracking</code></td>
-            <td style="padding:.4rem .6rem;">T4</td>
-            <td style="padding:.4rem .6rem; color:var(--muted);">MotionClip, Rotation</td>
-          </tr>
-          <tr style="border-bottom:1px solid var(--border);">
-            <td style="padding:.4rem .6rem;"><code>Humanoid Bike Steering Control</code></td>
-            <td style="padding:.4rem .6rem;">T5</td>
-            <td style="padding:.4rem .6rem; color:var(--muted);">SteerAngle, LeanAngle, Speed</td>
-          </tr>
-          <tr>
-            <td style="padding:.4rem .6rem;"><code>Humanoid Bike Target Tracking</code></td>
-            <td style="padding:.4rem .6rem;">T6</td>
-            <td style="padding:.4rem .6rem; color:var(--muted);">AutoRespawn, SpawnDist, ManualLean</td>
-          </tr>
+        <tbody>
+          <tr><td>Frame roll + roll rate</td>         <td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="dash">—</td><td class="check">✓</td><td class="check">✓</td></tr>
+          <tr><td>Pendulum CoM angle + rate</td>      <td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="dash">—</td><td class="dash">—</td><td class="dash">—</td></tr>
+          <tr><td>Bike-body roll error</td>           <td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td><td class="check">✓</td></tr>
+          <tr><td>Forward velocity</td>               <td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="dash">—</td><td class="check">✓</td><td class="check">✓</td></tr>
+          <tr><td>Heading / curvature</td>            <td class="check">✓</td><td class="dash">—</td><td class="check">✓</td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td></tr>
+          <tr><td>Target XY position</td>             <td class="check">✓</td><td class="dash">—</td><td class="check">✓</td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td></tr>
+          <tr><td>CoM slider</td>                     <td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="dash">—</td><td class="dash">—</td><td class="dash">—</td></tr>
+          <tr><td>Mocap body tracking</td>            <td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
+          <tr><td>Handlebar grip position</td>        <td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td><td class="check">✓</td></tr>
+          <tr><td>Steer joint angle</td>              <td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td><td class="check">✓</td></tr>
+          <tr><td>Arm effort + Δu penalty</td>        <td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td><td class="check">✓</td></tr>
+          <tr><td>Elbow direction (asymmetry)</td>    <td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td></tr>
+          <tr><td>CoM vibration suppression</td>      <td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td></tr>
         </tbody>
       </table>
     </div>
-
+    <p style="color:var(--muted); font-size:.82rem; margin-top:1rem;">
+      Table reproduced from <em>From Tricycle to Rider</em> (Table II — Progressive Residual Transfer Matrix).
+    </p>
   </div>
 </section>
 
-<!-- ═══════════════════════════════════════════════
-     PAPER
-═══════════════════════════════════════════════ -->
+<!-- PAPER -->
 <section id="paper">
   <div class="container">
     <h2>Paper</h2>
-
     <div class="paper-card">
       <div>
         <div class="paper-title">From Tricycle to Rider</div>
-        <div class="paper-subtitle">
-          Staged Task Design for Humanoid Bicycle Control via Model Predictive Control
-        </div>
+        <div class="paper-authors">Staged Task Design for Humanoid Bicycle Control via Model Predictive Control</div>
+        <div style="color:var(--muted); font-size:.85rem; margin-bottom:1rem;">Sunnatulla Esanov · Polish-Japanese Academy of Information Technology (PJATK)</div>
         <div class="paper-abstract">
-          Controlling a bicycle with a full humanoid body couples three deeply entangled
-          sub-problems: balancing an underactuated two-wheeled vehicle, steering that vehicle
-          toward a moving goal, and animating a 23-DoF human body whose posture must both
-          appear natural and physically transfer torque to the handlebars.  We decompose
-          this combined problem into a progressive sequence of six MuJoCo MPC tasks, each
-          isolating a single sub-problem while building directly on the residual structure
-          of the stage before it.
+          Controlling a bicycle with a full humanoid body is one of the most challenging problems in
+          contact-rich robot locomotion. It couples three deeply entangled sub-problems: balancing an
+          underactuated two-wheeled vehicle, steering that vehicle toward a moving goal, and simultaneously
+          animating a 23-DoF human body whose posture must both look natural and physically transfer force to
+          the handlebars. This paper presents From Tricycle to Rider, a hierarchical task decomposition that
+          breaks this combined problem into a progressive sequence of six MuJoCo MPC tasks, each isolating
+          a single sub-problem while building directly on the residual structure of the stages before it.
+          The final controller successfully navigates to random targets up to 28 m away, recovers from
+          steering perturbations, and produces visually natural upper-body motion driven by CMU mocap data.
         </div>
-
         <div class="btn-row" style="justify-content:flex-start; margin-bottom:1rem;">
+          <a class="btn btn-secondary" href="paper/From Tricycle to Rider_ Staged Task Design for Humanoid Bicycle (1).pdf" download>
+            ⬇ Download PDF
+          </a>
           <a class="btn btn-secondary" href="from_tricycle_to_rider.tex" download>
             ⬇ Download LaTeX
           </a>
@@ -1121,140 +740,79 @@ cd bin && ./mjpc</pre>
             ▶ Demo Video
           </a>
         </div>
-
-        <button class="bibtex-toggle" onclick="toggleBibtex(this)">
-          📋 Show BibTeX citation
+        <button class="bibtex-toggle" onclick="this.nextElementSibling.classList.toggle('open'); this.textContent = this.nextElementSibling.classList.contains('open') ? '📋 Hide BibTeX' : '📋 Show BibTeX'">
+          📋 Show BibTeX
         </button>
         <div class="bibtex-block">
-<pre>@misc{fromtricycletorider2025,
-  title     = {From Tricycle to Rider: Staged Task Design
-               for Humanoid Bicycle Control via MPC},
-  author    = {Your Name},
-  year      = {2025},
-  note      = {Built on MuJoCo MPC by Howell et al. (2022)},
-  url       = {https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/}
+<pre>@misc{esanov2025tricycletorider,
+  title   = {From Tricycle to Rider: Staged Task Design
+             for Humanoid Bicycle Control via MPC},
+  author  = {Esanov, Sunnatulla},
+  year    = {2025},
+  note    = {Polish-Japanese Academy of Information Technology (PJATK).
+             Built on MuJoCo MPC by Howell et al. (2022)},
+  url     = {https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/}
 }</pre>
         </div>
       </div>
-
-      <!-- paper thumbnail placeholder -->
-      <div style="width:200px; flex-shrink:0;">
-        <div class="img-placeholder" style="min-height:260px; width:200px;">
-          <span class="ph-icon">📄</span>
-          <span class="ph-label">Paper thumbnail</span>
-          <span class="ph-hint">Drop paper_thumb.png into docs/assets/</span>
-        </div>
-        <!-- UNCOMMENT when ready:
-        <img src="assets/paper_thumb.png" alt="Paper thumbnail" style="width:200px;" />
-        -->
+      <div style="width:200px; flex-shrink:0; display:flex; flex-direction:column; gap:1rem;">
+        <img src="assets/paper/fig1-staged-decomposition.png" alt="Paper figure preview"
+             style="width:200px; border-radius:var(--radius); border:1px solid var(--border);" loading="lazy" />
+        <img src="assets/paper/fig2-control-logic.png" alt="Paper figure 2 preview"
+             style="width:200px; border-radius:var(--radius); border:1px solid var(--border);" loading="lazy" />
       </div>
     </div>
-
   </div>
 </section>
 
-<!-- ═══════════════════════════════════════════════
-     REFERENCES
-═══════════════════════════════════════════════ -->
-<section id="refs">
+<!-- REFERENCES -->
+<section class="section-dark">
   <div class="container">
-    <h2>References &amp; Related Projects</h2>
-
+    <h2>References</h2>
     <div class="ref-list">
 
       <div class="ref-item">
         <div class="ref-num">1</div>
-        <div class="ref-body">
+        <div>
           <div class="ref-title">Predictive Sampling: Real-time Behaviour Synthesis with MuJoCo</div>
           <div class="ref-authors">Howell T.A., Gileadi N., Tunyasuvunakool S., Zakka K., Erez T., Tassa Y.</div>
-          <div class="ref-venue">
-            arXiv:2212.00541, 2022 ·
-            <a href="https://arxiv.org/abs/2212.00541" target="_blank">arXiv ↗</a> ·
-            <a href="https://github.com/google-deepmind/mujoco_mpc" target="_blank">GitHub (MJPC) ↗</a>
-          </div>
+          <div class="ref-venue">arXiv:2212.00541, 2022 · <a href="https://arxiv.org/abs/2212.00541" target="_blank">arXiv ↗</a> · <a href="https://github.com/google-deepmind/mujoco_mpc" target="_blank">GitHub (MJPC) ↗</a></div>
         </div>
       </div>
 
       <div class="ref-item">
         <div class="ref-num">2</div>
-        <div class="ref-body">
+        <div>
           <div class="ref-title">MuJoCo: A physics engine for model-based control</div>
           <div class="ref-authors">Todorov E., Erez T., Tassa Y.</div>
-          <div class="ref-venue">
-            IEEE/RSJ IROS 2012 ·
-            <a href="https://mujoco.org/" target="_blank">mujoco.org ↗</a>
-          </div>
+          <div class="ref-venue">IEEE/RSJ IROS 2012 · <a href="https://mujoco.org/" target="_blank">mujoco.org ↗</a></div>
         </div>
       </div>
 
       <div class="ref-item">
         <div class="ref-num">3</div>
-        <div class="ref-body">
+        <div>
           <div class="ref-title">Linearized dynamics equations for the balance and steer of a bicycle</div>
           <div class="ref-authors">Meijaard J.P., Papadopoulos J.M., Ruina A., Schwab A.L.</div>
-          <div class="ref-venue">
-            Proceedings of the Royal Society A, 463(2084):1955–1982, 2007
-          </div>
+          <div class="ref-venue">Proceedings of the Royal Society A, 463(2084):1955–1982, 2007</div>
         </div>
       </div>
 
       <div class="ref-item">
         <div class="ref-num">4</div>
-        <div class="ref-body">
+        <div>
           <div class="ref-title">CMU Graphics Lab Motion Capture Database</div>
           <div class="ref-authors">Carnegie Mellon University</div>
-          <div class="ref-venue">
-            <a href="http://mocap.cs.cmu.edu" target="_blank">mocap.cs.cmu.edu ↗</a>
-          </div>
+          <div class="ref-venue"><a href="http://mocap.cs.cmu.edu" target="_blank">mocap.cs.cmu.edu ↗</a></div>
         </div>
       </div>
 
       <div class="ref-item">
         <div class="ref-num">5</div>
-        <div class="ref-body">
+        <div>
           <div class="ref-title">dm_control: Software package for physics-based simulation and RL</div>
           <div class="ref-authors">Tassa Y. et al.</div>
-          <div class="ref-venue">
-            arXiv:2006.12983, 2020 ·
-            <a href="https://arxiv.org/abs/2006.12983" target="_blank">arXiv ↗</a>
-          </div>
-        </div>
-      </div>
-
-      <!-- Web viewer projects -->
-      <div class="ref-item" style="border-color:rgba(88,166,255,.3);">
-        <div class="ref-num" style="color:var(--accent); border-color:rgba(88,166,255,.3);">★</div>
-        <div class="ref-body">
-          <div class="ref-title">MuJoCo WASM — MuJoCo compiled to WebAssembly</div>
-          <div class="ref-authors">Panerati J. et al. / community</div>
-          <div class="ref-venue">
-            Powers the in-browser viewers on this page ·
-            <a href="https://github.com/google-deepmind/mujoco/tree/main/dist" target="_blank">MuJoCo WASM dist ↗</a>
-          </div>
-        </div>
-      </div>
-
-      <div class="ref-item" style="border-color:rgba(88,166,255,.3);">
-        <div class="ref-num" style="color:var(--accent); border-color:rgba(88,166,255,.3);">★</div>
-        <div class="ref-body">
-          <div class="ref-title">mujoco-web-viewer — three.js browser viewer for MuJoCo</div>
-          <div class="ref-authors">Community project</div>
-          <div class="ref-venue">
-            Base for the trajectory replay viewers in this project ·
-            <a href="https://github.com/zalo/mujoco_wasm" target="_blank">mujoco_wasm ↗</a>
-          </div>
-        </div>
-      </div>
-
-      <div class="ref-item" style="border-color:rgba(88,166,255,.3);">
-        <div class="ref-num" style="color:var(--accent); border-color:rgba(88,166,255,.3);">★</div>
-        <div class="ref-body">
-          <div class="ref-title">This project — mujoco_mpc_Bicycle</div>
-          <div class="ref-authors">MyelinsheathXD</div>
-          <div class="ref-venue">
-            <a href="https://github.com/MyelinsheathXD/mujoco_mpc_Bicycle" target="_blank">github.com/MyelinsheathXD/mujoco_mpc_Bicycle ↗</a> ·
-            <a href="viewer/index.html" target="_blank">Live Viewer ↗</a>
-          </div>
+          <div class="ref-venue">arXiv:2006.12983, 2020 · <a href="https://arxiv.org/abs/2006.12983" target="_blank">arXiv ↗</a></div>
         </div>
       </div>
 
@@ -1262,40 +820,18 @@ cd bin && ./mjpc</pre>
   </div>
 </section>
 
-<!-- ═══════════════════════════════════════════════
-     FOOTER
-═══════════════════════════════════════════════ -->
+<!-- FOOTER -->
 <footer>
   <div class="container">
     <p>
-      Built on
-      <a href="https://github.com/google-deepmind/mujoco_mpc" target="_blank">MuJoCo MPC</a>
+      Built on <a href="https://github.com/google-deepmind/mujoco_mpc" target="_blank">MuJoCo MPC</a>
       by Google DeepMind, licensed under Apache 2.0. ·
       <a href="https://github.com/MyelinsheathXD/mujoco_mpc_Bicycle" target="_blank">GitHub</a> ·
-      <a href="viewer/index.html" target="_blank">Live Viewer</a>
+      <a href="viewer/index.html" target="_blank">Live Viewer</a> ·
+      Sunnatulla Esanov (PJATK) 2025
     </p>
   </div>
 </footer>
-
-<!-- ═══════════════════════════════════════════════
-     JS
-═══════════════════════════════════════════════ -->
-<script>
-  function switchTab(e, id) {
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-    e.target.classList.add('active');
-    document.getElementById('tab-' + id).classList.add('active');
-  }
-
-  function toggleBibtex(btn) {
-    const block = btn.nextElementSibling;
-    block.classList.toggle('open');
-    btn.textContent = block.classList.contains('open')
-      ? '📋 Hide BibTeX citation'
-      : '📋 Show BibTeX citation';
-  }
-</script>
 
 </body>
 </html>
