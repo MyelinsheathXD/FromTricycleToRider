@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/">🌐 Project Page</a> ·
+  <a href="https://MyelinsheathXD.github.io/FromTricycleToRider/">🌐 Project Page</a> ·
   <a href="https://youtu.be/oVxPaQ74YvQ">🎬 Demo Video</a> ·
   <a href="docs/paper/From Tricycle to Rider_ Staged Task Design for Humanoid Bicycle (1).pdf">📄 Paper PDF</a> ·
   <a href="docs/from_tricycle_to_rider.tex">📝 LaTeX Source</a> ·
@@ -41,12 +41,12 @@ No install required — each viewer runs MuJoCo WASM + three.js directly in your
 
 | Stage | Task | Live Viewer |
 |:---:|---|:---:|
-| T1 | Tricycle Target Tracking | [▶ Open](https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/viewer_tricycle/) |
-| T2 | Bicycle Balance | [▶ Open](https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/viewer_perturbed/) |
-| T3 | Bicycle Target Tracking | [▶ Open](https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/viewer/) |
-| T4 | Humanoid Motion Tracking | [▶ Open](https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/viewer_humanoid/) |
-| T5 | Humanoid Bike Steering Control | [▶ Open](https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/viewer_bikerider/) |
-| T6 | Humanoid Bike Target Tracking | [▶ Open](https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/viewer_bikebreak/) |
+| T1 | Tricycle Target Tracking | [▶ Open](https://MyelinsheathXD.github.io/FromTricycleToRider/viewer_tricycle/) |
+| T2 | Bicycle Balance | [▶ Open](https://MyelinsheathXD.github.io/FromTricycleToRider/viewer_perturbed/) |
+| T3 | Bicycle Target Tracking | [▶ Open](https://MyelinsheathXD.github.io/FromTricycleToRider/viewer/) |
+| T4 | Humanoid Motion Tracking | [▶ Open](https://MyelinsheathXD.github.io/FromTricycleToRider/viewer_humanoid/) |
+| T5 | Humanoid Bike Steering Control | [▶ Open](https://MyelinsheathXD.github.io/FromTricycleToRider/viewer_bikerider/) |
+| T6 | Humanoid Bike Target Tracking | [▶ Open](https://MyelinsheathXD.github.io/FromTricycleToRider/viewer_bikebreak/) |
 
 ---
 
@@ -253,7 +253,7 @@ No component is ever discarded — if the final task fails in balance, Stage 2 c
   year    = {2025},
   note    = {Polish-Japanese Academy of Information Technology (PJATK).
              Built on MuJoCo MPC by Howell et al. (2022)},
-  url     = {https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/}
+  url     = {https://MyelinsheathXD.github.io/FromTricycleToRider/}
 }
 ```
 
@@ -269,8 +269,8 @@ platform-specific setup, Python API, and GUI documentation see:
 Quick start:
 
 ```sh
-git clone https://github.com/MyelinsheathXD/mujoco_mpc_Bicycle
-cd mujoco_mpc_Bicycle
+git clone https://github.com/MyelinsheathXD/FromTricycleToRider
+cd FromTricycleToRider
 mkdir build && cd build
 cmake .. -DCMAKE_BUILD_TYPE=Release -G Ninja -DMJPC_BUILD_GRPC_SERVICE=ON
 cmake --build . --config=Release

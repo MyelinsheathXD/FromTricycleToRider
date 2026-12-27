@@ -1,9 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>From Tricycle to Rider — Humanoid Bicycle Control</title>
+  <title>From Tricycle to Rider � Humanoid Bicycle Control</title>
   <meta name="description"
         content="Staged MPC task design for humanoid bicycle riding in MuJoCo MPC. Six progressive tasks from tricycle navigation to full humanoid riding." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -254,7 +254,7 @@
 <!-- NAV -->
 <nav>
   <div class="inner">
-    <span class="nav-brand">🚲 From Tricycle to Rider</span>
+    <span class="nav-brand">?? From Tricycle to Rider</span>
     <div class="nav-links">
       <a href="#overview">Overview</a>
       <a href="#stages">Stages</a>
@@ -262,7 +262,7 @@
       <a href="#captures">Captures</a>
       <a href="#residuals">Residuals</a>
       <a href="#paper">Paper</a>
-      <a href="https://github.com/MyelinsheathXD/mujoco_mpc_Bicycle" target="_blank">GitHub ↗</a>
+      <a href="https://github.com/MyelinsheathXD/FromTricycleToRider" target="_blank">GitHub ?</a>
     </div>
   </div>
 </nav>
@@ -270,19 +270,19 @@
 <!-- HERO -->
 <section id="hero">
   <div class="container">
-    <div class="hero-eyebrow">MuJoCo MPC · Humanoid Control · Staged Task Design</div>
+    <div class="hero-eyebrow">MuJoCo MPC � Humanoid Control � Staged Task Design</div>
     <h1>From Tricycle<br/>to Rider</h1>
     <p class="hero-sub">
-      A six-stage curriculum that teaches a full 23-DoF humanoid body to ride a bicycle —
-      balance, steer, and navigate to targets — built on
+      A six-stage curriculum that teaches a full 23-DoF humanoid body to ride a bicycle �
+      balance, steer, and navigate to targets � built on
       <a href="https://github.com/google-deepmind/mujoco_mpc" target="_blank">MuJoCo&nbsp;MPC</a>
       by Google DeepMind.
     </p>
     <div class="btn-row">
-      <a class="btn btn-primary" href="viewer/index.html">▶ Live Viewer</a>
-      <a class="btn btn-primary" style="background:#ff0000;" href="https://youtu.be/oVxPaQ74YvQ" target="_blank">▶ Watch Video</a>
-      <a class="btn btn-secondary" href="https://github.com/MyelinsheathXD/mujoco_mpc_Bicycle" target="_blank">⬡ GitHub</a>
-      <a class="btn btn-secondary" href="#paper">📄 Paper</a>
+      <a class="btn btn-primary" href="viewer/index.html">? Live Viewer</a>
+      <a class="btn btn-primary" style="background:#ff0000;" href="https://youtu.be/oVxPaQ74YvQ" target="_blank">? Watch Video</a>
+      <a class="btn btn-secondary" href="https://github.com/MyelinsheathXD/FromTricycleToRider" target="_blank">? GitHub</a>
+      <a class="btn btn-secondary" href="#paper">?? Paper</a>
     </div>
     <div class="badge-row">
       <span class="badge"><span class="dot dot-green"></span>6 Progressive Tasks</span>
@@ -297,8 +297,8 @@
         <source src="assets/MusicQuick.mp4" type="video/mp4" />
       </video>
       <div class="fig-caption">
-        Full demo — tricycle navigation → bicycle balance → humanoid riding → autonomous target tracking ·
-        <a href="https://youtu.be/oVxPaQ74YvQ" target="_blank">YouTube mirror ↗</a>
+        Full demo � tricycle navigation ? bicycle balance ? humanoid riding ? autonomous target tracking �
+        <a href="https://youtu.be/oVxPaQ74YvQ" target="_blank">YouTube mirror ?</a>
       </div>
     </div>
   </div>
@@ -312,22 +312,22 @@
       Controlling a bicycle with a full humanoid body couples three deeply entangled sub-problems:
       balancing an underactuated two-wheeled vehicle, steering toward a moving goal, and animating
       a 23-DoF body whose posture must look natural while physically transferring force to the handlebars.
-      A single monolithic MPC cost is impractical — the state space is too large and objectives conflict at every timestep.
+      A single monolithic MPC cost is impractical � the state space is too large and objectives conflict at every timestep.
       The solution is a <strong style="color:var(--text);">curriculum of six tasks</strong>, each adding exactly one new challenge
       while inheriting every residual component from the stages before it.
     </p>
 
     <div class="paper-figure">
       <img src="assets/paper/fig1-staged-decomposition.png"
-           alt="Fig. 1 — Staged Task Decomposition and Progression: From Tricycle to Rider"
+           alt="Fig. 1 � Staged Task Decomposition and Progression: From Tricycle to Rider"
            loading="lazy" />
       <div class="fig-caption">
-        <strong>Fig. 1 — Staged Task Decomposition and Progression.</strong>
+        <strong>Fig. 1 � Staged Task Decomposition and Progression.</strong>
         Left to right, top to bottom: (T1) tricycle navigation with goal-seeking logic,
-        (T2) riderless bicycle balance via steer–roll coupling,
+        (T2) riderless bicycle balance via steer�roll coupling,
         (T3) bicycle target tracking with stability gating,
         (T4) 23-DoF humanoid motion tracking from CMU mocap,
-        (T5) humanoid on bicycle with physical hand–handlebar contact,
+        (T5) humanoid on bicycle with physical hand�handlebar contact,
         (T6) full autonomous riding with coordinated lean and natural body motion.
         Each stage adds exactly one new physical or control challenge.
       </div>
@@ -340,7 +340,7 @@
   <div class="container">
     <h2>The Six Stages</h2>
     <p style="color:var(--muted); max-width:760px; margin-bottom:0;">
-      Each stage is a complete, runnable MuJoCo MPC task. No stage discards what came before it —
+      Each stage is a complete, runnable MuJoCo MPC task. No stage discards what came before it �
       residual components are inherited unchanged, making the final controller fully explainable
       by tracing back through its building blocks.
     </p>
@@ -360,7 +360,7 @@
           </div>
           <p class="stage-desc">
             Validates navigation logic on a <em>statically stable</em> tricycle before tackling the unstable bicycle.
-            Introduces the balance gate <code>exp(−12φ²)</code> that zeros all navigation residuals when the chassis
+            Introduces the balance gate <code>exp(-12f�)</code> that zeros all navigation residuals when the chassis
             leans, enforcing balance-first priority. Pure-pursuit curvature law navigates to mocap targets;
             an anti-orbit timer respawns stuck targets after 2.5 s of circling.
           </p>
@@ -369,7 +369,7 @@
             <span class="tag tag-green">Balance Gate</span>
             <span class="tag tag-orange">Static Stability</span>
           </div>
-          <a class="stage-link" href="viewer_tricycle/index.html" target="_blank">▶ Open Viewer ↗</a>
+          <a class="stage-link" href="viewer_tricycle/index.html" target="_blank">? Open Viewer ?</a>
         </div>
       </div>
 
@@ -386,17 +386,17 @@
           </div>
           <p class="stage-desc">
             Strips navigation entirely to focus on the core physics challenge: keeping a riderless bicycle upright
-            at 2–4 m/s, where the unstable roll mode has a time constant of 1–2 s. Recovery requires steering into
+            at 2�4 m/s, where the unstable roll mode has a time constant of 1�2 s. Recovery requires steering into
             the fall. The residual encodes the nominal counter-steer relationship
-            <code>δ − 1.8φ</code> without hardcoding direction — the MPC discovers the correct trajectory
-            through sampling. Recovers from perturbations up to ±15° of roll.
+            <code>d - 1.8f</code> without hardcoding direction � the MPC discovers the correct trajectory
+            through sampling. Recovers from perturbations up to �15� of roll.
           </p>
           <div class="stage-tags">
             <span class="tag tag-red">Underactuated Balance</span>
-            <span class="tag tag-blue">Steer–Roll Coupling</span>
+            <span class="tag tag-blue">Steer�Roll Coupling</span>
             <span class="tag tag-green">CoM Slider</span>
           </div>
-          <a class="stage-link" href="viewer_perturbed/index.html" target="_blank">▶ Open Viewer ↗</a>
+          <a class="stage-link" href="viewer_perturbed/index.html" target="_blank">? Open Viewer ?</a>
         </div>
       </div>
 
@@ -414,9 +414,9 @@
           <p class="stage-desc">
             First task where balance and navigation must coexist on the unstable bicycle. A continuous
             <em>stability gate</em> in [0.15, 1.0] scales all navigation objectives by
-            <code>clamp(1 − 0.75·I, 0.15, 1.0)</code>. Near the stability margin the gate suppresses
+            <code>clamp(1 - 0.75�I, 0.15, 1.0)</code>. Near the stability margin the gate suppresses
             navigation to 15% so the balance controller operates almost unimpeded. Coordinated turn lean
-            <code>arctan(v²κ/g)</code> prevents skidding. A carrot lookahead point up to 16 m smooths
+            <code>arctan(v�?/g)</code> prevents skidding. A carrot lookahead point up to 16 m smooths
             the approach path.
           </p>
           <div class="stage-tags">
@@ -424,7 +424,7 @@
             <span class="tag tag-blue">Stability Gate</span>
             <span class="tag tag-orange">Coordinated Lean</span>
           </div>
-          <a class="stage-link" href="viewer/index.html" target="_blank">▶ Open Viewer ↗</a>
+          <a class="stage-link" href="viewer/index.html" target="_blank">? Open Viewer ?</a>
         </div>
       </div>
 
@@ -451,7 +451,7 @@
             <span class="tag tag-green">Keyframe Interpolation</span>
             <span class="tag tag-orange">Root Anchoring</span>
           </div>
-          <a class="stage-link" href="viewer_humanoid/index.html" target="_blank">▶ Open Viewer ↗</a>
+          <a class="stage-link" href="viewer_humanoid/index.html" target="_blank">? Open Viewer ?</a>
         </div>
       </div>
 
@@ -479,7 +479,7 @@
             <span class="tag tag-green">Grip Geometry</span>
             <span class="tag tag-orange">Body Lean</span>
           </div>
-          <a class="stage-link" href="viewer_bikerider/index.html" target="_blank">▶ Open Viewer ↗</a>
+          <a class="stage-link" href="viewer_bikerider/index.html" target="_blank">? Open Viewer ?</a>
         </div>
       </div>
 
@@ -495,10 +495,10 @@
             <div class="stage-title">Humanoid Bike Target Tracking</div>
           </div>
           <p class="stage-desc">
-            Full autonomous system. No external steering or lean commands — a four-state navigation machine
-            (Startup → Turn → Align → Approach) computes both in real time. Max steering decreases from 42° at
-            1.2 m/s to 12° at 4.2 m/s. An arm-asymmetry bias penalizes the passive arm up to 3.5× during turns
-            to prevent co-contraction. A slow DC velocity filter (α = 0.04) suppresses high-frequency CoM
+            Full autonomous system. No external steering or lean commands � a four-state navigation machine
+            (Startup ? Turn ? Align ? Approach) computes both in real time. Max steering decreases from 42� at
+            1.2 m/s to 12� at 4.2 m/s. An arm-asymmetry bias penalizes the passive arm up to 3.5� during turns
+            to prevent co-contraction. A slow DC velocity filter (a = 0.04) suppresses high-frequency CoM
             vibration. Navigates to random targets up to 28 m away.
           </p>
           <div class="stage-tags">
@@ -507,7 +507,7 @@
             <span class="tag tag-green">Arm Asymmetry</span>
             <span class="tag tag-orange">Vibration Suppression</span>
           </div>
-          <a class="stage-link" href="viewer_bikebreak/index.html" target="_blank">▶ Open Viewer ↗</a>
+          <a class="stage-link" href="viewer_bikebreak/index.html" target="_blank">? Open Viewer ?</a>
         </div>
       </div>
 
@@ -526,17 +526,17 @@
 
     <div class="paper-figure">
       <img src="assets/paper/fig2-control-logic.png"
-           alt="Fig. 2 — Mathematical Control Logic and Physics Formulation"
+           alt="Fig. 2 � Mathematical Control Logic and Physics Formulation"
            loading="lazy" />
       <div class="fig-caption">
-        <strong>Fig. 2 — Mathematical Control Logic and Physics Formulation.</strong>
-        (A) Stability gate and balance-priority receding-horizon MPC loop — the instability metric
-        I = |φ|/0.34 + |dφ|/1.35 feeds a gate σ that scales the navigation weight.
-        (B) Coordinated turn lean physics — gravity, centrifugal force, and lateral friction set the
-        required lean angle φ<sub>target</sub> = arctan(a<sub>lat</sub>/g).
-        (C) Pure-pursuit curvature κ = 2 sin(ψ<sub>err</sub>) / max(d, 0.6) and carrot-point navigation.
+        <strong>Fig. 2 � Mathematical Control Logic and Physics Formulation.</strong>
+        (A) Stability gate and balance-priority receding-horizon MPC loop � the instability metric
+        I = |f|/0.34 + |df|/1.35 feeds a gate s that scales the navigation weight.
+        (B) Coordinated turn lean physics � gravity, centrifugal force, and lateral friction set the
+        required lean angle f<sub>target</sub> = arctan(a<sub>lat</sub>/g).
+        (C) Pure-pursuit curvature ? = 2 sin(?<sub>err</sub>) / max(d, 0.6) and carrot-point navigation.
         (D) Handlebar grip kinematics, arm-asymmetry force bias w<sup>L,R</sup><sub>effort</sub>, and
-        delta-u smoothness penalty Σ w<sub>du</sub>(u<sub>t</sub> − u<sub>t−1</sub>)².
+        delta-u smoothness penalty S w<sub>du</sub>(u<sub>t</sub> - u<sub>t-1</sub>)�.
       </div>
     </div>
 
@@ -547,17 +547,17 @@
         <h3>A. Stability Gate</h3>
         <p>All navigation residuals are multiplied by a continuous gate that smoothly zeroes out
            goal-chasing when the bicycle is leaning. This makes balance-first priority explicit and tunable.</p>
-        <pre>I = |φ|/0.34 + |φ̇|/1.35
-σ = clamp(1 − 0.75·I, 0.15, 1.0)</pre>
-        <p>At ≈20° lean, navigation is suppressed to 15% of its nominal value.</p>
+        <pre>I = |f|/0.34 + |f?|/1.35
+s = clamp(1 - 0.75�I, 0.15, 1.0)</pre>
+        <p>At �20� lean, navigation is suppressed to 15% of its nominal value.</p>
       </div>
 
       <div class="insight-card">
         <h3>B. Coordinated Turn Lean</h3>
         <p>Navigating a turn without skidding requires leaning inward. The lateral acceleration
            accounts for centripetal force, yaw-rate damping, and rotational acceleration feedforward.</p>
-        <pre>a_lat = v²tan(δ)/L + 0.35·v·ψ̇ + 0.18·v·δ̇/L
-φ_target = arctan(a_lat / g)</pre>
+        <pre>a_lat = v�tan(d)/L + 0.35�v�?? + 0.18�v�d?/L
+f_target = arctan(a_lat / g)</pre>
       </div>
 
       <div class="insight-card">
@@ -565,8 +565,8 @@
         <p>A carrot point placed at lookahead distance d<sub>L</sub> = min(d<sub>target</sub>, 16 m)
            prevents over-correction at large distances. The curvature law with extra gain breaks
            near-perpendicular approach deadlocks.</p>
-        <pre>κ = 2·sin(ψ_err) / max(d, 0.6)
-δ_target = −arctan(L · κ)</pre>
+        <pre>? = 2�sin(?_err) / max(d, 0.6)
+d_target = -arctan(L � ?)</pre>
       </div>
 
       <div class="insight-card">
@@ -574,7 +574,7 @@
         <p>When steering left, the left arm drives and the right arm relaxes. Penalizing the
            passive arm's effort prevents symmetric co-contraction that would generate large handlebar
            forces without producing net rotation.</p>
-        <pre>w_effort^passive = 1 + max(0, ±steer_bias) · 2.5</pre>
+        <pre>w_effort^passive = 1 + max(0, �steer_bias) � 2.5</pre>
         <p>The passive elbow target also shifts backward and outward to match natural riding posture.</p>
       </div>
 
@@ -595,7 +595,7 @@
       <div class="fig-item">
         <img src="assets/paper/fig3a-stage1-tricycle.png" alt="Stage 1: Tricycle platform" loading="lazy" />
         <div class="fig-item-cap">
-          <strong>(a) Stage 1 — Tricycle platform.</strong>
+          <strong>(a) Stage 1 � Tricycle platform.</strong>
           Statically stable 3-wheeled chassis navigating to a goal marker.
           Validates the pure-pursuit curvature law and balance gate before introducing instability.
         </div>
@@ -604,8 +604,8 @@
       <div class="fig-item">
         <img src="assets/paper/fig3b-stage2-bike-balance.png" alt="Stage 2: Riderless bike balance" loading="lazy" />
         <div class="fig-item-cap">
-          <strong>(b) Stage 2 — Riderless bicycle balance.</strong>
-          The bicycle keeps itself upright via steer–roll coupling. Roll angle φ and fork tilt are
+          <strong>(b) Stage 2 � Riderless bicycle balance.</strong>
+          The bicycle keeps itself upright via steer�roll coupling. Roll angle f and fork tilt are
           the primary sensor inputs; the MPC discovers the correct counter-steer through sampling.
         </div>
       </div>
@@ -613,16 +613,16 @@
       <div class="fig-item">
         <img src="assets/paper/fig3c-stage2-steer-alignment.png" alt="Stage 2: Top-down steer alignment" loading="lazy" />
         <div class="fig-item-cap">
-          <strong>(c) Stage 2 — Top-down steer alignment.</strong>
+          <strong>(c) Stage 2 � Top-down steer alignment.</strong>
           Bird's-eye view showing the front wheel steering into the fall direction to shift the
-          contact patch back under the center of mass. The nominal relationship is δ ≈ 1.8φ.
+          contact patch back under the center of mass. The nominal relationship is d � 1.8f.
         </div>
       </div>
 
       <div class="fig-item">
         <img src="assets/paper/fig3d-stage3-bike-target-tracking.png" alt="Stage 3: Bicycle target tracking" loading="lazy" />
         <div class="fig-item-cap">
-          <strong>(d) Stage 3 — Bicycle target tracking.</strong>
+          <strong>(d) Stage 3 � Bicycle target tracking.</strong>
           Balance and navigation coexist on the unstable bicycle. The carrot point (orange) is placed
           on the line to the goal at lookahead distance, smoothing the approach trajectory.
         </div>
@@ -631,7 +631,7 @@
       <div class="fig-item">
         <img src="assets/paper/fig3e-stage4-mocap-tracking.png" alt="Stage 4: Humanoid mocap tracking" loading="lazy" />
         <div class="fig-item-cap">
-          <strong>(e) Stage 4 — Humanoid mocap tracking.</strong>
+          <strong>(e) Stage 4 � Humanoid mocap tracking.</strong>
           23-DoF humanoid tracks CMU motion capture keyframes. 18 clips (walking, running, acrobatics)
           at 30 fps. The pelvis is anchored at each cycle boundary to prevent reference drift.
         </div>
@@ -640,7 +640,7 @@
       <div class="fig-item">
         <img src="assets/paper/fig3f-stage5-seated-steering.png" alt="Stage 5: Seated humanoid steering" loading="lazy" />
         <div class="fig-item-cap">
-          <strong>(f) Stage 5 — Seated humanoid steering.</strong>
+          <strong>(f) Stage 5 � Seated humanoid steering.</strong>
           First task with the human on the bicycle. Bike-frame yaw alignment rotates all mocap targets
           to match the bicycle heading. Upper-body lean and handlebar grip kinematics are active.
         </div>
@@ -649,16 +649,16 @@
       <div class="fig-item">
         <img src="assets/paper/fig3g-stage6-dynamic-lean.png" alt="Stage 6: Dynamic lean rear view" loading="lazy" />
         <div class="fig-item-cap">
-          <strong>(g) Stage 6 — Dynamic lean (rear view).</strong>
+          <strong>(g) Stage 6 � Dynamic lean (rear view).</strong>
           Coordinated turn lean computed autonomously from lateral acceleration estimate. The lean
-          command is smoothed (α = 0.18–0.28) and clamped to ±22° to prevent over-correction.
+          command is smoothed (a = 0.18�0.28) and clamped to �22� to prevent over-correction.
         </div>
       </div>
 
       <div class="fig-item">
         <img src="assets/paper/fig3h-stage6-target-riding.png" alt="Stage 6: Autonomous target riding" loading="lazy" />
         <div class="fig-item-cap">
-          <strong>(h) Stage 6 — Autonomous target riding.</strong>
+          <strong>(h) Stage 6 � Autonomous target riding.</strong>
           Full system: 23-DoF humanoid navigates to randomly placed targets up to 28 m away.
           Steering, lean, speed, and body pose are all computed in real time by the MPC + state machine.
         </div>
@@ -674,7 +674,7 @@
     <h2>Residual Transfer Across Stages</h2>
     <p style="color:var(--muted); max-width:780px;">
       The progressive structure is not merely pedagogical. Each residual component from an earlier task
-      appears unchanged in all later tasks that need it. No component is ever discarded — this means
+      appears unchanged in all later tasks that need it. No component is ever discarded � this means
       debugging is straightforward: if the final task fails in balance, the balance residual can be
       tested in isolation in Task 2.
     </p>
@@ -687,24 +687,24 @@
           </tr>
         </thead>
         <tbody>
-          <tr><td>Frame roll + roll rate</td>         <td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="dash">—</td><td class="check">✓</td><td class="check">✓</td></tr>
-          <tr><td>Pendulum CoM angle + rate</td>      <td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="dash">—</td><td class="dash">—</td><td class="dash">—</td></tr>
-          <tr><td>Bike-body roll error</td>           <td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td><td class="check">✓</td></tr>
-          <tr><td>Forward velocity</td>               <td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="dash">—</td><td class="check">✓</td><td class="check">✓</td></tr>
-          <tr><td>Heading / curvature</td>            <td class="check">✓</td><td class="dash">—</td><td class="check">✓</td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td></tr>
-          <tr><td>Target XY position</td>             <td class="check">✓</td><td class="dash">—</td><td class="check">✓</td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td></tr>
-          <tr><td>CoM slider</td>                     <td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="dash">—</td><td class="dash">—</td><td class="dash">—</td></tr>
-          <tr><td>Mocap body tracking</td>            <td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
-          <tr><td>Handlebar grip position</td>        <td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td><td class="check">✓</td></tr>
-          <tr><td>Steer joint angle</td>              <td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td><td class="check">✓</td></tr>
-          <tr><td>Arm effort + Δu penalty</td>        <td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td><td class="check">✓</td></tr>
-          <tr><td>Elbow direction (asymmetry)</td>    <td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td></tr>
-          <tr><td>CoM vibration suppression</td>      <td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td></tr>
+          <tr><td>Frame roll + roll rate</td>         <td class="check">?</td><td class="check">?</td><td class="check">?</td><td class="dash">�</td><td class="check">?</td><td class="check">?</td></tr>
+          <tr><td>Pendulum CoM angle + rate</td>      <td class="check">?</td><td class="check">?</td><td class="check">?</td><td class="dash">�</td><td class="dash">�</td><td class="dash">�</td></tr>
+          <tr><td>Bike-body roll error</td>           <td class="dash">�</td><td class="dash">�</td><td class="dash">�</td><td class="dash">�</td><td class="check">?</td><td class="check">?</td></tr>
+          <tr><td>Forward velocity</td>               <td class="check">?</td><td class="check">?</td><td class="check">?</td><td class="dash">�</td><td class="check">?</td><td class="check">?</td></tr>
+          <tr><td>Heading / curvature</td>            <td class="check">?</td><td class="dash">�</td><td class="check">?</td><td class="dash">�</td><td class="dash">�</td><td class="check">?</td></tr>
+          <tr><td>Target XY position</td>             <td class="check">?</td><td class="dash">�</td><td class="check">?</td><td class="dash">�</td><td class="dash">�</td><td class="check">?</td></tr>
+          <tr><td>CoM slider</td>                     <td class="check">?</td><td class="check">?</td><td class="check">?</td><td class="dash">�</td><td class="dash">�</td><td class="dash">�</td></tr>
+          <tr><td>Mocap body tracking</td>            <td class="dash">�</td><td class="dash">�</td><td class="dash">�</td><td class="check">?</td><td class="check">?</td><td class="check">?</td></tr>
+          <tr><td>Handlebar grip position</td>        <td class="dash">�</td><td class="dash">�</td><td class="dash">�</td><td class="dash">�</td><td class="check">?</td><td class="check">?</td></tr>
+          <tr><td>Steer joint angle</td>              <td class="dash">�</td><td class="dash">�</td><td class="dash">�</td><td class="dash">�</td><td class="check">?</td><td class="check">?</td></tr>
+          <tr><td>Arm effort + ?u penalty</td>        <td class="dash">�</td><td class="dash">�</td><td class="dash">�</td><td class="dash">�</td><td class="check">?</td><td class="check">?</td></tr>
+          <tr><td>Elbow direction (asymmetry)</td>    <td class="dash">�</td><td class="dash">�</td><td class="dash">�</td><td class="dash">�</td><td class="dash">�</td><td class="check">?</td></tr>
+          <tr><td>CoM vibration suppression</td>      <td class="dash">�</td><td class="dash">�</td><td class="dash">�</td><td class="dash">�</td><td class="dash">�</td><td class="check">?</td></tr>
         </tbody>
       </table>
     </div>
     <p style="color:var(--muted); font-size:.82rem; margin-top:1rem;">
-      Table reproduced from <em>From Tricycle to Rider</em> (Table II — Progressive Residual Transfer Matrix).
+      Table reproduced from <em>From Tricycle to Rider</em> (Table II � Progressive Residual Transfer Matrix).
     </p>
   </div>
 </section>
@@ -717,7 +717,7 @@
       <div>
         <div class="paper-title">From Tricycle to Rider</div>
         <div class="paper-authors">Staged Task Design for Humanoid Bicycle Control via Model Predictive Control</div>
-        <div style="color:var(--muted); font-size:.85rem; margin-bottom:1rem;">Sunnatulla Esanov · Polish-Japanese Academy of Information Technology (PJATK)</div>
+        <div style="color:var(--muted); font-size:.85rem; margin-bottom:1rem;">Sunnatulla Esanov � Polish-Japanese Academy of Information Technology (PJATK)</div>
         <div class="paper-abstract">
           Controlling a bicycle with a full humanoid body is one of the most challenging problems in
           contact-rich robot locomotion. It couples three deeply entangled sub-problems: balancing an
@@ -731,17 +731,17 @@
         </div>
         <div class="btn-row" style="justify-content:flex-start; margin-bottom:1rem;">
           <a class="btn btn-secondary" href="paper/From Tricycle to Rider_ Staged Task Design for Humanoid Bicycle (1).pdf" download>
-            ⬇ Download PDF
+            ? Download PDF
           </a>
           <a class="btn btn-secondary" href="from_tricycle_to_rider.tex" download>
-            ⬇ Download LaTeX
+            ? Download LaTeX
           </a>
           <a class="btn btn-secondary" href="https://youtu.be/oVxPaQ74YvQ" target="_blank">
-            ▶ Demo Video
+            ? Demo Video
           </a>
         </div>
-        <button class="bibtex-toggle" onclick="this.nextElementSibling.classList.toggle('open'); this.textContent = this.nextElementSibling.classList.contains('open') ? '📋 Hide BibTeX' : '📋 Show BibTeX'">
-          📋 Show BibTeX
+        <button class="bibtex-toggle" onclick="this.nextElementSibling.classList.toggle('open'); this.textContent = this.nextElementSibling.classList.contains('open') ? '?? Hide BibTeX' : '?? Show BibTeX'">
+          ?? Show BibTeX
         </button>
         <div class="bibtex-block">
 <pre>@misc{esanov2025tricycletorider,
@@ -751,7 +751,7 @@
   year    = {2025},
   note    = {Polish-Japanese Academy of Information Technology (PJATK).
              Built on MuJoCo MPC by Howell et al. (2022)},
-  url     = {https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/}
+  url     = {https://MyelinsheathXD.github.io/FromTricycleToRider/}
 }</pre>
         </div>
       </div>
@@ -776,7 +776,7 @@
         <div>
           <div class="ref-title">Predictive Sampling: Real-time Behaviour Synthesis with MuJoCo</div>
           <div class="ref-authors">Howell T.A., Gileadi N., Tunyasuvunakool S., Zakka K., Erez T., Tassa Y.</div>
-          <div class="ref-venue">arXiv:2212.00541, 2022 · <a href="https://arxiv.org/abs/2212.00541" target="_blank">arXiv ↗</a> · <a href="https://github.com/google-deepmind/mujoco_mpc" target="_blank">GitHub (MJPC) ↗</a></div>
+          <div class="ref-venue">arXiv:2212.00541, 2022 � <a href="https://arxiv.org/abs/2212.00541" target="_blank">arXiv ?</a> � <a href="https://github.com/google-deepmind/mujoco_mpc" target="_blank">GitHub (MJPC) ?</a></div>
         </div>
       </div>
 
@@ -785,7 +785,7 @@
         <div>
           <div class="ref-title">MuJoCo: A physics engine for model-based control</div>
           <div class="ref-authors">Todorov E., Erez T., Tassa Y.</div>
-          <div class="ref-venue">IEEE/RSJ IROS 2012 · <a href="https://mujoco.org/" target="_blank">mujoco.org ↗</a></div>
+          <div class="ref-venue">IEEE/RSJ IROS 2012 � <a href="https://mujoco.org/" target="_blank">mujoco.org ?</a></div>
         </div>
       </div>
 
@@ -794,7 +794,7 @@
         <div>
           <div class="ref-title">Linearized dynamics equations for the balance and steer of a bicycle</div>
           <div class="ref-authors">Meijaard J.P., Papadopoulos J.M., Ruina A., Schwab A.L.</div>
-          <div class="ref-venue">Proceedings of the Royal Society A, 463(2084):1955–1982, 2007</div>
+          <div class="ref-venue">Proceedings of the Royal Society A, 463(2084):1955�1982, 2007</div>
         </div>
       </div>
 
@@ -803,7 +803,7 @@
         <div>
           <div class="ref-title">CMU Graphics Lab Motion Capture Database</div>
           <div class="ref-authors">Carnegie Mellon University</div>
-          <div class="ref-venue"><a href="http://mocap.cs.cmu.edu" target="_blank">mocap.cs.cmu.edu ↗</a></div>
+          <div class="ref-venue"><a href="http://mocap.cs.cmu.edu" target="_blank">mocap.cs.cmu.edu ?</a></div>
         </div>
       </div>
 
@@ -812,7 +812,7 @@
         <div>
           <div class="ref-title">dm_control: Software package for physics-based simulation and RL</div>
           <div class="ref-authors">Tassa Y. et al.</div>
-          <div class="ref-venue">arXiv:2006.12983, 2020 · <a href="https://arxiv.org/abs/2006.12983" target="_blank">arXiv ↗</a></div>
+          <div class="ref-venue">arXiv:2006.12983, 2020 � <a href="https://arxiv.org/abs/2006.12983" target="_blank">arXiv ?</a></div>
         </div>
       </div>
 
@@ -825,9 +825,9 @@
   <div class="container">
     <p>
       Built on <a href="https://github.com/google-deepmind/mujoco_mpc" target="_blank">MuJoCo MPC</a>
-      by Google DeepMind, licensed under Apache 2.0. ·
-      <a href="https://github.com/MyelinsheathXD/mujoco_mpc_Bicycle" target="_blank">GitHub</a> ·
-      <a href="viewer/index.html" target="_blank">Live Viewer</a> ·
+      by Google DeepMind, licensed under Apache 2.0. �
+      <a href="https://github.com/MyelinsheathXD/FromTricycleToRider" target="_blank">GitHub</a> �
+      <a href="viewer/index.html" target="_blank">Live Viewer</a> �
       Sunnatulla Esanov (PJATK) 2025
     </p>
   </div>
