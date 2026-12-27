@@ -10,10 +10,10 @@
 
 <p align="center">
   <a href="https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/">🌐 Project Page</a> ·
-  <a href="https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/viewer/">▶ Live Viewer</a> ·
   <a href="https://youtu.be/oVxPaQ74YvQ">🎬 Demo Video</a> ·
   <a href="docs/paper/From Tricycle to Rider_ Staged Task Design for Humanoid Bicycle (1).pdf">📄 Paper PDF</a> ·
-  <a href="docs/from_tricycle_to_rider.tex">📝 LaTeX Source</a>
+  <a href="docs/from_tricycle_to_rider.tex">📝 LaTeX Source</a> ·
+  <a href="docs/READMEMujocoMPC.md">⚙️ MuJoCo MPC Docs</a>
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@
 
 ---
 
-## About This Project
+## About
 
 Controlling a bicycle with a full humanoid body couples three deeply entangled sub-problems:
 balancing an underactuated two-wheeled vehicle, steering toward a moving goal, and animating a
@@ -33,28 +33,217 @@ objectives conflict at every timestep.
 This project solves it with a **curriculum of six MuJoCo MPC tasks**, each adding exactly one
 new challenge while inheriting all residual components from earlier stages unchanged.
 
-| Stage | Task | Key Challenge | Live Demo |
-|:---:|---|---|:---:|
-| T1 | Tricycle Target Tracking | Statically stable navigation, balance gate `exp(−12φ²)` | [▶](https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/viewer_tricycle/) |
-| T2 | Bicycle Balance | Underactuated steer–roll coupling, ±15° recovery | [▶](https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/viewer_perturbed/) |
-| T3 | Bicycle Target Tracking | Stability gate + coordinated turn lean `arctan(v²κ/g)` | [▶](https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/viewer/) |
-| T4 | Humanoid Motion Tracking | 23-DoF CMU mocap playback, 1,834 keyframes at 30 fps | [▶](https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/viewer_humanoid/) |
-| T5 | Humanoid Bike Steering Control | Yaw alignment, handlebar grip geometry, body lean | [▶](https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/viewer_bikerider/) |
-| T6 | Humanoid Bike Target Tracking | Full autonomous riding, state machine, arm asymmetry bias | [▶](https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/viewer_bikebreak/) |
+---
 
-### Key Technical Contributions
+## Live Browser Demos
+
+No install required — each viewer runs MuJoCo WASM + three.js directly in your browser.
+
+| Stage | Task | Live Viewer |
+|:---:|---|:---:|
+| T1 | Tricycle Target Tracking | [▶ Open](https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/viewer_tricycle/) |
+| T2 | Bicycle Balance | [▶ Open](https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/viewer_perturbed/) |
+| T3 | Bicycle Target Tracking | [▶ Open](https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/viewer/) |
+| T4 | Humanoid Motion Tracking | [▶ Open](https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/viewer_humanoid/) |
+| T5 | Humanoid Bike Steering Control | [▶ Open](https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/viewer_bikerider/) |
+| T6 | Humanoid Bike Target Tracking | [▶ Open](https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/viewer_bikebreak/) |
+
+---
+
+## Six-Stage Curriculum
+
+<table>
+<tr>
+<td width="50%">
+
+### T1 — Tricycle Target Tracking
+Validates navigation logic on a **statically stable** tricycle before introducing instability.
+Establishes the balance gate `exp(−12φ²)` that zeroes all navigation residuals when the chassis leans,
+and an anti-orbit timer that respawns stuck targets after 2.5 s of circling.
+
+**New:** goal displacement · heading error · pure-pursuit steering · balance gate
+
+</td>
+<td width="50%">
+<img src="docs/assets/task-tricycle-target-tracking.png" alt="T1 Tricycle Target Tracking"/>
+</td>
+</tr>
+<tr>
+<td width="50%">
+<img src="docs/assets/task-bicycle-balance.png" alt="T2 Bicycle Balance"/>
+</td>
+<td width="50%">
+
+### T2 — Bicycle Balance
+Strips navigation entirely to isolate the hardest physical challenge: keeping a riderless bicycle
+upright at 2–4 m/s where the unstable roll mode has a time constant of 1–2 s. The residual encodes
+the nominal counter-steer relationship `δ − 1.8φ` — the MPC discovers the correct trajectory through
+sampling. Recovers from perturbations up to **±15° of roll**.
+
+**New:** steer–roll alignment · fork tilt coupling · CoM slider
+
+</td>
+</tr>
+<tr>
+<td width="50%">
+
+### T3 — Bicycle Target Tracking
+First task where balance and navigation coexist on the unstable bicycle. A continuous
+**stability gate** `clamp(1 − 0.75·I, 0.15, 1.0)` scales all navigation objectives — near the
+stability margin it suppresses navigation to 15%. Coordinated turn lean `arctan(v²κ/g)` prevents
+skidding. A carrot lookahead point up to 16 m smooths the approach.
+
+**New:** stability gate · coordinated lean · carrot pursuit
+
+</td>
+<td width="50%">
+<img src="docs/assets/task-bicycle-target-tracking.png" alt="T3 Bicycle Target Tracking"/>
+</td>
+</tr>
+<tr>
+<td width="50%">
+<img src="docs/assets/task-humanoid-motion-tracking.png" alt="T4 Humanoid Motion Tracking"/>
+</td>
+<td width="50%">
+
+### T4 — Humanoid Motion Tracking
+Establishes the mocap playback pipeline in isolation. The 23-DoF humanoid tracks **18 CMU mocap
+clips** (1,834 keyframes at 30 fps). Frames are linearly interpolated for smooth time-varying
+references. The pelvis XY position is anchored at each cycle boundary so the reference never
+drifts away from the simulated body.
+
+**New:** mocap body tracking · keyframe interpolation · root anchoring
+
+</td>
+</tr>
+<tr>
+<td width="50%">
+
+### T5 — Humanoid Bike Steering Control
+First task with the humanoid on the bicycle. Three new geometric mechanisms fuse the human pose
+with the moving bicycle: **bike-frame yaw alignment** rotates all 16 mocap targets to match the
+bicycle heading; **upper-body lateral lean** rotates head, elbows and shoulders around a
+seat-height pivot; **handlebar grip kinematics** computes world-frame grip targets from the steer
+axis, creating a physical force channel from arms to handlebars.
+
+**New:** yaw alignment · body lean · grip geometry · virtual steer/lean actuators
+
+</td>
+<td width="50%">
+<img src="docs/assets/task-humanoid-bike-steering-control.png" alt="T5 Humanoid Bike Steering Control"/>
+</td>
+</tr>
+<tr>
+<td width="50%">
+<img src="docs/assets/task-humanoid-bike-target-tracking.png" alt="T6 Humanoid Bike Target Tracking"/>
+</td>
+<td width="50%">
+
+### T6 — Humanoid Bike Target Tracking
+Full autonomous system. A four-state navigation machine (Startup → Turn → Align → Approach)
+computes steering and lean in real time — no external commands. Max steer decreases from 42° at
+1.2 m/s to 12° at 4.2 m/s. **Arm asymmetry bias** penalises the passive arm up to 3.5× during
+turns. A slow DC velocity filter (α = 0.04) suppresses high-frequency CoM vibration. Navigates
+to random targets up to **28 m away**.
+
+**New:** nav state machine · arm asymmetry · delta-u penalty · CoM vibration suppression
+
+</td>
+</tr>
+</table>
+
+---
+
+## Mathematical Control Logic
+
+<p align="center">
+  <img src="docs/assets/paper/fig2-control-logic.png" alt="Mathematical control logic and physics formulation" width="100%">
+</p>
+
+Four interconnected mechanisms govern the system:
+
+| Panel | Mechanism | Formula |
+|---|---|---|
+| A | Stability gate | `σ = clamp(1 − 0.75·I, 0.15, 1.0)` where `I = \|φ\|/0.34 + \|φ̇\|/1.35` |
+| B | Coordinated turn lean | `φ_target = arctan(a_lat / g)`, `a_lat = v²tan(δ)/L + 0.35·v·ψ̇` |
+| C | Pure-pursuit curvature | `κ = 2·sin(ψ_err) / max(d, 0.6)`, `δ_target = −arctan(L·κ)` |
+| D | Arm asymmetry + smoothness | `w_effort^passive = 1 + max(0, ±steer_bias)·2.5` + Δu penalty |
+
+---
+
+## Simulation Captures
+
+<p align="center">
+  <img src="docs/assets/paper/fig3a-stage1-tricycle.png" alt="Stage 1 tricycle" width="49%"/>
+  <img src="docs/assets/paper/fig3b-stage2-bike-balance.png" alt="Stage 2 bicycle balance" width="49%"/>
+</p>
+<p align="center">
+  <em>T1 — Tricycle platform &nbsp;&nbsp;|&nbsp;&nbsp; T2 — Riderless bicycle balance</em>
+</p>
+
+<p align="center">
+  <img src="docs/assets/paper/fig3c-stage2-steer-alignment.png" alt="Stage 2 steer alignment top-down" width="49%"/>
+  <img src="docs/assets/paper/fig3d-stage3-bike-target-tracking.png" alt="Stage 3 bicycle target tracking" width="49%"/>
+</p>
+<p align="center">
+  <em>T2 — Top-down steer alignment &nbsp;&nbsp;|&nbsp;&nbsp; T3 — Bicycle target tracking with carrot point</em>
+</p>
+
+<p align="center">
+  <img src="docs/assets/paper/fig3e-stage4-mocap-tracking.png" alt="Stage 4 humanoid mocap" width="49%"/>
+  <img src="docs/assets/paper/fig3f-stage5-seated-steering.png" alt="Stage 5 seated steering" width="49%"/>
+</p>
+<p align="center">
+  <em>T4 — Humanoid CMU mocap tracking &nbsp;&nbsp;|&nbsp;&nbsp; T5 — Seated humanoid with handlebar grip</em>
+</p>
+
+<p align="center">
+  <img src="docs/assets/paper/fig3g-stage6-dynamic-lean.png" alt="Stage 6 dynamic lean" width="49%"/>
+  <img src="docs/assets/paper/fig3h-stage6-target-riding.png" alt="Stage 6 autonomous target riding" width="49%"/>
+</p>
+<p align="center">
+  <em>T6 — Coordinated turn lean (rear view) &nbsp;&nbsp;|&nbsp;&nbsp; T6 — Full autonomous riding to target</em>
+</p>
+
+---
+
+## Residual Transfer Matrix
+
+Each residual component from an earlier task is inherited unchanged by all later tasks that need it.
+No component is ever discarded — if the final task fails in balance, Stage 2 can be run in isolation to debug it.
+
+| Residual Component | T1 | T2 | T3 | T4 | T5 | T6 |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| Frame roll + roll rate | ✅ | ✅ | ✅ | — | ✅ | ✅ |
+| Pendulum CoM angle + rate | ✅ | ✅ | ✅ | — | — | — |
+| Bike-body roll error | — | — | — | — | ✅ | ✅ |
+| Forward velocity | ✅ | ✅ | ✅ | — | ✅ | ✅ |
+| Heading / curvature | ✅ | — | ✅ | — | — | ✅ |
+| Target XY position | ✅ | — | ✅ | — | — | ✅ |
+| CoM slider | ✅ | ✅ | ✅ | — | — | — |
+| Mocap body tracking | — | — | — | ✅ | ✅ | ✅ |
+| Handlebar grip position | — | — | — | — | ✅ | ✅ |
+| Steer joint angle | — | — | — | — | ✅ | ✅ |
+| Arm effort + Δu penalty | — | — | — | — | ✅ | ✅ |
+| Elbow direction (asymmetry) | — | — | — | — | — | ✅ |
+| CoM vibration suppression | — | — | — | — | — | ✅ |
+
+---
+
+## Key Technical Contributions
 
 - **Balance gate** — `exp(−12φ²)` multiplies all navigation residuals, enforcing balance-first priority
 - **Stability gate** — `clamp(1 − 0.75·I, 0.15, 1.0)` continuously scales navigation during lean
 - **Coordinated turn lean** — `arctan((v²tan(δ)/L + 0.35·v·ψ̇) / g)` with low-speed assist
-- **Bike-frame yaw alignment** — rotates all 16 mocap body targets to match the bicycle heading
+- **Bike-frame yaw alignment** — rotates all 16 mocap body targets to match bicycle heading
 - **Handlebar grip kinematics** — world-frame grip targets computed from steer axis rotation
 - **Arm asymmetry bias** — passive arm effort penalised up to 3.5× to prevent co-contraction
 - **CoM vibration suppression** — slow DC filter (α = 0.04) removes high-frequency bounce
+- **Velocity-dependent steering** — max steer linearly decreases from 42° at 1.2 m/s → 12° at 4.2 m/s
 
-### Citation
+---
 
-If you use this work, please cite:
+## Citation
 
 ```bibtex
 @misc{esanov2025tricycletorider,
@@ -70,246 +259,39 @@ If you use this work, please cite:
 
 ---
 
-<h1 align="center">
-  <a href="#"><img alt="MuJoCo MPC" src="docs/assets/banner.png" width="100%"></a>
-</h1>
+## Installation & MuJoCo MPC
 
-<p>
-  <a href="https://github.com/google-deepmind/mujoco_mpc/actions/workflows/build.yml?query=branch%3Amain" alt="GitHub Actions">
-    <img src="https://img.shields.io/github/actions/workflow/status/google-deepmind/mujoco_mpc/build.yml?branch=main">
-  </a>
-  <a href="https://github.com/google-deepmind/mujoco_mpc/blob/main/LICENSE" alt="License">
-    <img src="https://img.shields.io/github/license/google-deepmind/mujoco_mpc">
-  </a>
-</p>
+This project extends **MuJoCo MPC (MJPC)** by Google DeepMind. For full build instructions,
+platform-specific setup, Python API, and GUI documentation see:
 
-**MuJoCo MPC (MJPC)** is an interactive application and software framework for
-real-time predictive control with [MuJoCo](https://mujoco.org/), developed by
-Google DeepMind.
+### 👉 [docs/READMEMujocoMPC.md](docs/READMEMujocoMPC.md)
 
-MJPC allows the user to easily author and solve complex robotics tasks, and
-currently supports multiple shooting-based planners. Derivative-based methods include iLQG and
-Gradient Descent, while derivative-free methods include a simple yet very competitive planner
-called Predictive Sampling.
+Quick start:
 
-- [Overview](#overview)
-- [Graphical User Interface](#graphical-user-interface)
-- [Installation](#installation)
-  - [macOS](#macos)
-  - [Ubuntu](#ubuntu)
-  - [Build Issues](#build-issues)
-- [Predictive Control](#predictive-control)
-- [Contributing](#contributing)
-- [Known Issues](#known-issues)
-- [Citation](#citation)
-- [Acknowledgments](#acknowledgments)
-- [License and Disclaimer](#license-and-disclaimer)
-
-## Overview
-
-To read the paper describing this software package, please see our
-[preprint](https://arxiv.org/abs/2212.00541).
-
-For a quick video overview of MJPC, click below.
-
-[![Video](http://img.youtube.com/vi/Bdx7DuAMB6o/hqdefault.jpg)](https://dpmd.ai/mjpc)
-
-For a longer talk at the MIT Robotics Seminar in December 2022 describing our results, click
-below.
-
-[![2022Talk](http://img.youtube.com/vi/2xVN-qY78P4/hqdefault.jpg)](https://www.youtube.com/watch?v=2xVN-qY78P4)
-
-A more recent, December 2023 talk at the IEEE Technical Committee on Model-Based Optimization
-is available here:
-
-[![2023Talk](https://img.youtube.com/vi/J-JO-lgaKtw/hqdefault.jpg)](https://www.youtube.com/watch?v=J-JO-lgaKtw&t=0s)
-
-### Example tasks
-
-Quadruped task:
-
-[![Quadruped](http://img.youtube.com/vi/esLuwaWz4oE/hqdefault.jpg)](https://www.youtube.com/watch?v=esLuwaWz4oE)
-
-Bimanual manipulation:
-
-[![Bimanual](http://img.youtube.com/vi/aCNCKVThKIE/hqdefault.jpg)](https://www.youtube.com/watch?v=aCNCKVThKIE)
-
-Rubik's cube 10-move unscramble:
-
-[![Unscramble](http://img.youtube.com/vi/ZRRvVWV-Muk/hqdefault.jpg)](https://www.youtube.com/watch?v=ZRRvVWV-Muk)
-
-Humanoid motion-capture tracking:
-
-[![Tracking](http://img.youtube.com/vi/tEBVK-MO1Sw/hqdefault.jpg)](https://www.youtube.com/watch?v=tEBVK-MO1Sw)
-
-## Graphical User Interface
-
-For a detailed dive of the graphical user interface, see the
-[MJPC GUI](docs/GUI.md) documentation.
-
-## Installation
-MJPC is tested with [Ubuntu 20.04](https://releases.ubuntu.com/focal/) and [macOS-12](https://www.apple.com/by/macos/monterey/). In principle, other versions and Windows operating system should work with MJPC, but these are not tested.
-
-### Prerequisites
-Operating system specific dependencies:
-
-#### macOS
-Install [Xcode](https://developer.apple.com/xcode/).
-
-Install `ninja` and `zlib`:
-```sh
-brew install ninja zlib
-```
-
-#### Ubuntu 20.04
-```sh
-sudo apt-get update && sudo apt-get install cmake libgl1-mesa-dev libxinerama-dev libxcursor-dev libxrandr-dev libxi-dev ninja-build zlib1g-dev clang-12
-```
-
-### Clone MuJoCo MPC
 ```sh
 git clone https://github.com/MyelinsheathXD/mujoco_mpc_Bicycle
-```
-
-### Build and Run MJPC GUI application
-For a task-specific Windows usage guide, see [Running and controlling
-MJPC](docs/RUNNING_MJPC.md).
-
-1. Change directory:
-```sh
 cd mujoco_mpc_Bicycle
-```
-
-2. Create and change to build directory:
-```sh
-mkdir build
-cd build
-```
-
-3. Configure:
-
-The C++ dependencies, Menagerie models, and `dm_control` assets are included in
-`third_party` and used by default, so configuring the project does not need to
-download them. These vendored data repositories add roughly 900 MB to a fresh
-checkout.
-
-#### macOS-12
-```sh
-cmake .. -DCMAKE_BUILD_TYPE:STRING=Release -G Ninja -DMJPC_BUILD_GRPC_SERVICE:BOOL=ON
-```
-
-#### Ubuntu 20.04
-```sh
-cmake .. -DCMAKE_BUILD_TYPE:STRING=Release -G Ninja -DCMAKE_C_COMPILER:STRING=clang-12 -DCMAKE_CXX_COMPILER:STRING=clang++-12 -DMJPC_BUILD_GRPC_SERVICE:BOOL=ON
-```
-**Note: gRPC is a large dependency and can take 10-20 minutes to initially download.**
-
-4. Build
-```sh
+mkdir build && cd build
+cmake .. -DCMAKE_BUILD_TYPE=Release -G Ninja -DMJPC_BUILD_GRPC_SERVICE=ON
 cmake --build . --config=Release
+cd bin && ./mjpc
 ```
 
-5. Run GUI application
-```sh
-cd bin
-./mjpc
-```
+Then select any **Bicycle** or **Humanoid Bike** task from the Task drop-down in the GUI.
 
-Select any **Bicycle** or **Humanoid Bike** task from the Task drop-down to run the bicycle stages.
+| Task name in GUI | Stage |
+|---|:---:|
+| `Tricycle Target Tracking` | T1 |
+| `Bicycle Balance` | T2 |
+| `Bicycle Target Tracking` | T3 |
+| `Humanoid Motion Tracking` | T4 |
+| `Humanoid Bike Steering Control` | T5 |
+| `Humanoid Bike Target Tracking` | T6 |
 
-### Build and Run MJPC GUI application using VSCode
-We recommend using [VSCode](https://code.visualstudio.com/) and 2 of its
-extensions ([CMake Tools](https://marketplace.visualstudio.com/items?itemName=ms-vscode.cmake-tools)
-and [C/C++](https://marketplace.visualstudio.com/items?itemName=ms-vscode.cpptools))
-to simplify the build process.
+---
 
-1. Open the cloned directory `mujoco_mpc_Bicycle`.
-2. Configure the project with CMake (a pop-up should appear in VSCode).
-3. Set compiler to `clang-12`.
-4. Select the "release" configuration for CMake Tools (VSCode otherwise
-   defaults to "debug"). Configure the project, then build and run the `mjpc`
-   target. This will open and run the graphical user interface.
+## License
 
-### Build Issues
-If you encounter build issues, please see the
-[Github Actions configuration](https://github.com/google-deepmind/mujoco_mpc/blob/main/.github/workflows/build.yml).
-This provides the exact setup we use for building MJPC for testing with Ubuntu 20.04 and macOS-12.
-
-## Python API
-We provide a simple Python API for MJPC. This API is still experimental and expects some more experience from its users.
-
-### Prerequisites
-1. Build MJPC (see instructions above).
-2. Python 3.10
-3. (Optionally) Create a conda environment with **Python 3.10**:
-```sh
-conda create -n mjpc python=3.10
-conda activate mjpc
-```
-4. Install MuJoCo:
-```sh
-pip install mujoco
-```
-
-### Install API
-```sh
-cd python
-python setup.py install
-python "mujoco_mpc/agent_test.py"
-```
-
-Example scripts are found in `python/mujoco_mpc/demos`. For example from `python/`:
-```sh
-python mujoco_mpc/demos/agent/cartpole_gui.py
-```
-
-## Predictive Control
-
-See the [Predictive Control](docs/OVERVIEW.md) documentation for more information.
-
-## Contributing
-
-See the [Contributing](docs/CONTRIBUTING.md) documentation for more information.
-
-## Known Issues
-
-MJPC is not production-quality software, it is a **research prototype**. There
-are likely to be missing features and outright bugs. If you find any, please
-report them in the [issue tracker](https://github.com/google-deepmind/mujoco_mpc/issues).
-
-- We have not tested MJPC on Windows, but there should be no issues in principle.
-- Task specification, in particular the setting of norms and their parameters in XML, is a bit clunky.
-- The Gradient Descent search step requires per-task tuning.
-
-## Citation
-
-If you use MJPC in your work, please cite the accompanying [preprint](https://arxiv.org/abs/2212.00541):
-
-```bibtex
-@article{howell2022,
-  title={{Predictive Sampling: Real-time Behaviour Synthesis with MuJoCo}},
-  author={Howell, Taylor and Gileadi, Nimrod and Tunyasuvunakool, Saran and Zakka, Kevin and Erez, Tom and Tassa, Yuval},
-  archivePrefix={arXiv},
-  eprint={2212.00541},
-  primaryClass={cs.RO},
-  url={https://arxiv.org/abs/2212.00541},
-  doi={10.48550/arXiv.2212.00541},
-  year={2022},
-  month={dec}
-}
-```
-
-## Acknowledgments
-
-The main effort required to make this repository publicly available was
-undertaken by [Taylor Howell](https://thowell.github.io/) and the Google
-DeepMind Robotics Simulation team.
-
-## License and Disclaimer
-
-All other content is Copyright 2022 DeepMind Technologies Limited and licensed
-under the Apache License, Version 2.0. A copy of this license is provided in the
-top-level LICENSE file in this repository. You can also obtain it from
-https://www.apache.org/licenses/LICENSE-2.0.
-
-This is not an officially supported Google product.
+Bicycle tasks — Sunnatulla Esanov (PJATK) 2025.  
+MuJoCo MPC base — Copyright 2022 DeepMind Technologies Limited, licensed under Apache 2.0.  
+See [LICENSE](LICENSE) for details.
