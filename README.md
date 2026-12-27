@@ -1,4 +1,76 @@
-<h1>
+<p align="center">
+  <img src="docs/assets/imageBanner.png" alt="From Tricycle to Rider" width="100%">
+</p>
+
+<h1 align="center">From Tricycle to Rider</h1>
+<p align="center">
+  <em>Staged Task Design for Humanoid Bicycle Control via Model Predictive Control</em><br/>
+  Sunnatulla Esanov · Polish-Japanese Academy of Information Technology (PJATK)
+</p>
+
+<p align="center">
+  <a href="https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/">🌐 Project Page</a> ·
+  <a href="https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/viewer/">▶ Live Viewer</a> ·
+  <a href="https://youtu.be/oVxPaQ74YvQ">🎬 Demo Video</a> ·
+  <a href="docs/paper/From Tricycle to Rider_ Staged Task Design for Humanoid Bicycle (1).pdf">📄 Paper PDF</a> ·
+  <a href="docs/from_tricycle_to_rider.tex">📝 LaTeX Source</a>
+</p>
+
+<p align="center">
+  <img src="docs/assets/paper/fig1-staged-decomposition.png" alt="Six-stage task decomposition" width="100%">
+</p>
+
+---
+
+## About This Project
+
+Controlling a bicycle with a full humanoid body couples three deeply entangled sub-problems:
+balancing an underactuated two-wheeled vehicle, steering toward a moving goal, and animating a
+23-DoF human body whose posture must both look natural and physically transfer force to the
+handlebars. A single monolithic MPC cost is impractical — the state space is too large and
+objectives conflict at every timestep.
+
+This project solves it with a **curriculum of six MuJoCo MPC tasks**, each adding exactly one
+new challenge while inheriting all residual components from earlier stages unchanged.
+
+| Stage | Task | Key Challenge | Live Demo |
+|:---:|---|---|:---:|
+| T1 | Tricycle Target Tracking | Statically stable navigation, balance gate `exp(−12φ²)` | [▶](https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/viewer_tricycle/) |
+| T2 | Bicycle Balance | Underactuated steer–roll coupling, ±15° recovery | [▶](https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/viewer_perturbed/) |
+| T3 | Bicycle Target Tracking | Stability gate + coordinated turn lean `arctan(v²κ/g)` | [▶](https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/viewer/) |
+| T4 | Humanoid Motion Tracking | 23-DoF CMU mocap playback, 1,834 keyframes at 30 fps | [▶](https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/viewer_humanoid/) |
+| T5 | Humanoid Bike Steering Control | Yaw alignment, handlebar grip geometry, body lean | [▶](https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/viewer_bikerider/) |
+| T6 | Humanoid Bike Target Tracking | Full autonomous riding, state machine, arm asymmetry bias | [▶](https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/viewer_bikebreak/) |
+
+### Key Technical Contributions
+
+- **Balance gate** — `exp(−12φ²)` multiplies all navigation residuals, enforcing balance-first priority
+- **Stability gate** — `clamp(1 − 0.75·I, 0.15, 1.0)` continuously scales navigation during lean
+- **Coordinated turn lean** — `arctan((v²tan(δ)/L + 0.35·v·ψ̇) / g)` with low-speed assist
+- **Bike-frame yaw alignment** — rotates all 16 mocap body targets to match the bicycle heading
+- **Handlebar grip kinematics** — world-frame grip targets computed from steer axis rotation
+- **Arm asymmetry bias** — passive arm effort penalised up to 3.5× to prevent co-contraction
+- **CoM vibration suppression** — slow DC filter (α = 0.04) removes high-frequency bounce
+
+### Citation
+
+If you use this work, please cite:
+
+```bibtex
+@misc{esanov2025tricycletorider,
+  title   = {From Tricycle to Rider: Staged Task Design
+             for Humanoid Bicycle Control via MPC},
+  author  = {Esanov, Sunnatulla},
+  year    = {2025},
+  note    = {Polish-Japanese Academy of Information Technology (PJATK).
+             Built on MuJoCo MPC by Howell et al. (2022)},
+  url     = {https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/}
+}
+```
+
+---
+
+<h1 align="center">
   <a href="#"><img alt="MuJoCo MPC" src="docs/assets/banner.png" width="100%"></a>
 </h1>
 
@@ -14,10 +86,6 @@
 **MuJoCo MPC (MJPC)** is an interactive application and software framework for
 real-time predictive control with [MuJoCo](https://mujoco.org/), developed by
 Google DeepMind.
-
-## 🚲 Bicycle Web Viewer
-
-**[▶ Open Live Viewer](https://MyelinsheathXD.github.io/mujoco_mpc_Bicycle/viewer/)** — renders `BiCycleStable1.xml` in the browser using MuJoCo WASM + three.js. No install required.
 
 MJPC allows the user to easily author and solve complex robotics tasks, and
 currently supports multiple shooting-based planners. Derivative-based methods include iLQG and
@@ -62,11 +130,9 @@ Quadruped task:
 
 [![Quadruped](http://img.youtube.com/vi/esLuwaWz4oE/hqdefault.jpg)](https://www.youtube.com/watch?v=esLuwaWz4oE)
 
-
 Bimanual manipulation:
 
 [![Bimanual](http://img.youtube.com/vi/aCNCKVThKIE/hqdefault.jpg)](https://www.youtube.com/watch?v=aCNCKVThKIE)
-
 
 Rubik's cube 10-move unscramble:
 
@@ -102,7 +168,7 @@ sudo apt-get update && sudo apt-get install cmake libgl1-mesa-dev libxinerama-de
 
 ### Clone MuJoCo MPC
 ```sh
-git clone https://github.com/google-deepmind/mujoco_mpc
+git clone https://github.com/MyelinsheathXD/mujoco_mpc_Bicycle
 ```
 
 ### Build and Run MJPC GUI application
@@ -111,7 +177,7 @@ MJPC](docs/RUNNING_MJPC.md).
 
 1. Change directory:
 ```sh
-cd mujoco_mpc
+cd mujoco_mpc_Bicycle
 ```
 
 2. Create and change to build directory:
@@ -143,11 +209,13 @@ cmake .. -DCMAKE_BUILD_TYPE:STRING=Release -G Ninja -DCMAKE_C_COMPILER:STRING=cl
 cmake --build . --config=Release
 ```
 
-6. Run GUI application
+5. Run GUI application
 ```sh
 cd bin
 ./mjpc
 ```
+
+Select any **Bicycle** or **Humanoid Bike** task from the Task drop-down to run the bicycle stages.
 
 ### Build and Run MJPC GUI application using VSCode
 We recommend using [VSCode](https://code.visualstudio.com/) and 2 of its
@@ -155,8 +223,8 @@ extensions ([CMake Tools](https://marketplace.visualstudio.com/items?itemName=ms
 and [C/C++](https://marketplace.visualstudio.com/items?itemName=ms-vscode.cpptools))
 to simplify the build process.
 
-1. Open the cloned directory `mujoco_mpc`.
-2. Configure the project with CMake (a pop-up should appear in VSCode)
+1. Open the cloned directory `mujoco_mpc_Bicycle`.
+2. Configure the project with CMake (a pop-up should appear in VSCode).
 3. Set compiler to `clang-12`.
 4. Select the "release" configuration for CMake Tools (VSCode otherwise
    defaults to "debug"). Configure the project, then build and run the `mjpc`
@@ -167,40 +235,26 @@ If you encounter build issues, please see the
 [Github Actions configuration](https://github.com/google-deepmind/mujoco_mpc/blob/main/.github/workflows/build.yml).
 This provides the exact setup we use for building MJPC for testing with Ubuntu 20.04 and macOS-12.
 
-# Python API
-We provide a simple Python API for MJPC. This API is still experimental and expects some more experience from its users. For example, the correct usage requires that the model (defined in Python) and the MJPC task (i.e., the residual and transition functions defined in C++) are compatible with each other. Currently, the Python API does not provide any particular error handling for verifying this compatibility and may be difficult to debug without more in-depth knowledge about MuJoCo and MJPC.
-
-## Installation
+## Python API
+We provide a simple Python API for MJPC. This API is still experimental and expects some more experience from its users.
 
 ### Prerequisites
 1. Build MJPC (see instructions above).
-
 2. Python 3.10
-
 3. (Optionally) Create a conda environment with **Python 3.10**:
 ```sh
 conda create -n mjpc python=3.10
 conda activate mjpc
 ```
-
-4. Install MuJoCo
+4. Install MuJoCo:
 ```sh
 pip install mujoco
 ```
 
 ### Install API
-Next, change to the python directory:
 ```sh
 cd python
-```
-
-Install the Python module:
-```sh
 python setup.py install
-```
-
-Test that installation was successful:
-```sh
 python "mujoco_mpc/agent_test.py"
 ```
 
@@ -208,15 +262,10 @@ Example scripts are found in `python/mujoco_mpc/demos`. For example from `python
 ```sh
 python mujoco_mpc/demos/agent/cartpole_gui.py
 ```
-will run the MJPC GUI application using MuJoCo's passive viewer via Python.
-
-### Python API Installation Issues
-If your installation fails or is terminated prematurely, we recommend deleting the MJPC build directory and starting from scratch as the build will likely be corrupted. Additionally, delete the files generated during the installation process from the `python/` directory.
 
 ## Predictive Control
 
-See the [Predictive Control](docs/OVERVIEW.md) documentation for more
-information.
+See the [Predictive Control](docs/OVERVIEW.md) documentation for more information.
 
 ## Contributing
 
@@ -227,22 +276,14 @@ See the [Contributing](docs/CONTRIBUTING.md) documentation for more information.
 MJPC is not production-quality software, it is a **research prototype**. There
 are likely to be missing features and outright bugs. If you find any, please
 report them in the [issue tracker](https://github.com/google-deepmind/mujoco_mpc/issues).
-Below we list some known issues, including items that we are actively working
-on.
 
-- We have not tested MJPC on Windows, but there should be no issues in
-  principle.
-- Task specification, in particular the setting of norms and their parameters in
-  XML, is a bit clunky. We are still iterating on the design.
-- The Gradient Descent search step is proportional to the scale of the cost
-  function and requires per-task tuning in order to work well. This is not a bug
-  but a property of vanilla gradient descent. It might be possible to ameliorate
-  this with some sort of gradient normalisation, but we have not investigated
-  this thoroughly.
+- We have not tested MJPC on Windows, but there should be no issues in principle.
+- Task specification, in particular the setting of norms and their parameters in XML, is a bit clunky.
+- The Gradient Descent search step requires per-task tuning.
 
 ## Citation
 
-If you use MJPC in your work, please cite our accompanying [preprint](https://arxiv.org/abs/2212.00541):
+If you use MJPC in your work, please cite the accompanying [preprint](https://arxiv.org/abs/2212.00541):
 
 ```bibtex
 @article{howell2022,
