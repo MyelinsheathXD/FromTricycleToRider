@@ -30,6 +30,10 @@ The default startup task is `Bicycle Balance`.
 
 ## Choose and run a task
 
+![MJPC task and parameter panel](assets/mjpc-task-selection.png)
+
+The **Task** panel opens the model selector and task parameter controls.
+
 1. Start MJPC.
 2. Open the **Task** section in the left pane.
 3. Use the **Model** dropdown to select a task.
@@ -48,6 +52,8 @@ The separated controls are important:
 The GUI also contains `Weights` and `Parameters` controls. Weights adjust cost-term penalties. Parameters expose task-specific residual values and ranges.
 
 ## Record and replay animations
+
+![MJPC simulation record and replay controls](assets/mjpc-record-replay.png)
 
 The trajectory recorder is in the **Simulation** panel.
 
@@ -121,6 +127,8 @@ The task XML files also configure MJPC planning:
 
 **Behavior:** follows the selected prerecorded CMU motion keyframe sequence.
 
+![Humanoid Motion Tracking task in the MJPC GUI](assets/task-humanoid-motion-tracking.png)
+
 - Use **Parameters** or the task transition controls to select a mode such as Jump, Cartwheel, Dance, Run, or Walk.
 - The task interpolates the motion keyframes and tracks the humanoid mocap body positions and velocities.
 - There are no dedicated bicycle or target-direction sliders in this task.
@@ -129,6 +137,8 @@ The task XML files also configure MJPC planning:
 ### Humanoid Bike Target Tracking
 
 **Behavior:** follows humanoid motion while riding toward and engaging targets.
+
+![Humanoid Bike Target Tracking task in the MJPC GUI](assets/task-humanoid-bike-target-tracking.png)
 
 Important parameters:
 
@@ -143,6 +153,8 @@ The target moves automatically according to the task transition logic. It is not
 ### Humanoid Bike Steering Control
 
 **Behavior:** provides direct humanoid-bike steering, position, yaw, speed, and lean commands.
+
+![Humanoid Bike Steering Control task in the MJPC GUI](assets/task-humanoid-bike-steering-control.png)
 
 | Parameter | Default | Range | Effect |
 |---|---:|---:|---|
@@ -165,6 +177,8 @@ This is the main manual perturbation/control task for humanoid-bike motion:
 
 **Behavior:** holds the bicycle upright and follows a target forward speed.
 
+![Bicycle Balance task in the MJPC GUI](assets/task-bicycle-balance.png)
+
 | Parameter | Default | Range | Effect |
 |---|---:|---:|---|
 | `TargetSpeed` | 3.5 m/s | 0.5 to 8 m/s | Requested bicycle forward speed |
@@ -174,6 +188,8 @@ No target waypoint drives this task. Use the speed slider and optional external 
 ### Bicycle Target Tracking
 
 **Behavior:** balances while steering toward a draggable or automatically respawning target.
+
+![Bicycle Target Tracking task in the MJPC GUI](assets/task-bicycle-target-tracking.png)
 
 | Parameter | Default | Range | Effect |
 |---|---:|---:|---|
@@ -186,6 +202,8 @@ The target is a mocap body. It can be moved manually with the GUI/object control
 ### Tricycle Target Tracking
 
 **Behavior:** uses a tricycle to balance and chase an automatically moved target.
+
+![Tricycle Target Tracking task in the MJPC GUI](assets/task-tricycle-target-tracking.png)
 
 | Parameter | Default | Range | Effect |
 |---|---:|---:|---|
