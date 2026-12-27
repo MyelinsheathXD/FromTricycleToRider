@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -17,6 +17,25 @@
 </style>
 </head>
 <body>
+<!-- ── Back to project nav ── -->
+<div style="position:fixed;top:0;left:0;right:0;z-index:999;
+            background:rgba(13,17,23,0.95);border-bottom:1px solid #30363d;
+            display:flex;align-items:center;gap:12px;padding:0 16px;height:44px;
+            font-family:'Segoe UI',system-ui,sans-serif;backdrop-filter:blur(8px);">
+  <a href="../index.html"
+     style="color:#58a6ff;font-size:.82rem;font-weight:600;text-decoration:none;
+            display:flex;align-items:center;gap:5px;white-space:nowrap;">
+    ← Back to project
+  </a>
+  <span style="color:#30363d;">|</span>
+  <span style="color:#8b949e;font-size:.82rem;">Tricycle Target Tracking (T1)</span>
+  <span style="margin-left:auto;">
+    <a href="https://github.com/MyelinsheathXD/mujoco_mpc_Bicycle"
+       target="_blank"
+       style="color:#8b949e;font-size:.78rem;text-decoration:none;">GitHub ↗</a>
+  </span>
+</div>
+<div style="height:44px;flex-shrink:0;"></div><!-- push canvas down -->
 <div id="view"><canvas id="cv"></canvas><div id="msg"></div></div>
 <div class="bar"><input type="range" id="scrub" min="0" value="0" step="0.001"><span id="time"></span></div>
 <div class="bar">
