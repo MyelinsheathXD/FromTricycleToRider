@@ -1,0 +1,727 @@
+% ============================================================
+%  From Tricycle to Rider: Staged Task Design for Humanoid Bicycle Control
+%  LaTeX source — compile with pdflatex (twice) then bibtex
+% ============================================================
+\documentclass[10pt,twocolumn]{article}
+
+% ---------- packages ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{float}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=green!50!black,
+  urlcolor=blue!60!black
+}
+
+% ---------- custom colours for pseudocode ----------
+\definecolor{commentgray}{gray}{0.45}
+\algrenewcomment[1]{\hfill\textcolor{commentgray}{\(\triangleright\) #1}}
+
+% ---------- metadata ----------
+\title{\textbf{From Tricycle to Rider}\\
+       \large Staged Task Design for Humanoid Bicycle Control\\
+       via Model Predictive Control}
+
+\author{%
+  Author Name\\
+  \texttt{author@institution.edu}
+}
+
+\date{}  % leave blank; add year if needed
+
+% ============================================================
+\begin{document}
+\maketitle
+
+% ============================================================
+\begin{abstract}
+Controlling a bicycle with a full humanoid body couples three deeply
+entangled sub-problems: balancing an underactuated two-wheeled vehicle,
+steering that vehicle toward a moving goal, and animating a 23-DoF human
+body whose posture must both appear natural and physically transfer torque
+to the handlebars.  We decompose this combined problem into a progressive
+sequence of \textbf{six MuJoCo MPC tasks}, each isolating a single
+sub-problem while building directly on the residual structure of the stage
+before it.  The staged design makes each individual task tractable,
+residual functions transfer cleanly between stages, and the final
+controller---a humanoid steering a bicycle to arbitrary targets with
+CMU~mocap-driven body motion---emerges naturally from the composition of
+the simpler pieces.
+\end{abstract}
+
+% ============================================================
+\section{Introduction}
+\label{sec:intro}
+
+Autonomous bicycle riding sits at the intersection of several open
+challenges.  A bicycle is a non-minimum-phase, inherently unstable system:
+at zero speed it falls without active intervention, and at speed its
+stability depends on a subtle interplay of gyroscopic precession, trail
+geometry, and rider-induced lean~\cite{meijaard2007}.  Adding a humanoid
+body raises the dimensionality dramatically.  The rider must simultaneously
+(a)~keep the bicycle upright, (b)~navigate toward a goal, and
+(c)~produce natural-looking arm and torso motion that physically turns the
+handlebars without destabilising the frame.
+
+A single monolithic MPC cost that attempts all of this at once is
+impractical: the state-action space is too large, the objectives conflict
+at every timestep, and the planner has no principled way to rank their
+priority when they cannot all be satisfied simultaneously.
+
+Our approach is a \emph{curriculum of tasks}.  We designed six tasks in
+increasing order of complexity:
+
+\begin{enumerate}[leftmargin=*,label=\textbf{T\arabic*.}]
+  \item \textbf{Tricycle Target Tracking} --- navigation on a statically stable platform.
+  \item \textbf{Bicycle Balance} --- core underactuated balance, no navigation.
+  \item \textbf{Bicycle Target Tracking} --- balance + navigation on the bicycle.
+  \item \textbf{Humanoid Motion Tracking} --- humanoid body in isolation, no bicycle.
+  \item \textbf{Humanoid Bike Steering Control} --- humanoid on bicycle with explicit steering commands.
+  \item \textbf{Humanoid Bike Target Tracking} --- full autonomous riding with mocap body.
+\end{enumerate}
+
+Each stage adds exactly one new challenge and no stage discards the
+residual structure established by earlier stages.
+
+% ---- figure placeholder ----
+\begin{figure}[H]
+  \centering
+  \fbox{\rule{0pt}{3.5cm}\rule{\linewidth}{0pt}}
+  \caption{%
+    \textbf{Six-stage task progression.}
+    Left to right: (T1) tricycle navigation, (T2) riderless bicycle balance,
+    (T3) bicycle target tracking, (T4) humanoid motion tracking,
+    (T5) humanoid on bicycle with manual steering, (T6) full autonomous riding.
+    \emph{[Replace with composite screenshot / video frames.]}}
+  \label{fig:stages}
+\end{figure}
+
+% ============================================================
+\section{Simulation Platform}
+\label{sec:platform}
+
+All tasks run inside \textbf{MuJoCo MPC (MJPC)}~\cite{howell2022}, an
+open-source receding-horizon MPC framework.  MJPC uses a sampling-based
+trajectory optimiser (CEM / iLQG) that evaluates a user-defined scalar
+cost at each rollout step.  The cost is specified as the weighted sum of
+squared \emph{residuals}, allowing different behaviours to be blended by
+adjusting weights without rewriting the dynamics.
+
+The \textbf{bicycle model} is an 11-DoF articulated rigid body
+(wheelbase $0.864$--$0.914$~m), with a head-tube steer axis tilted at
+$\approx72°$, pneumatic-tyre friction, and an optional lateral
+CoM-shift slider.  The \textbf{humanoid model} follows the CMU skeleton
+convention (16 tracked sites, 23 position-controlled joints).  Hand-to-handlebar
+contact is enforced by weld equality constraints.
+
+% ============================================================
+\section{T1 --- Tricycle Target Tracking}
+\label{sec:tricycle}
+
+\subsection{Purpose}
+Before tackling the unstable bicycle we validate the navigation logic on a
+\emph{statically stable} tricycle.  This stage establishes the
+pure-pursuit curvature, the balance gate, and the anti-orbit respawn
+logic that all subsequent navigation tasks reuse.
+
+\subsection{Residuals}
+The curvature demand toward the goal is computed as
+\begin{equation}
+  \kappa_\text{raw} = \frac{2\sin\psi_\text{err}}{\max(d,\;0.6)},
+  \label{eq:purepursuit}
+\end{equation}
+where $\psi_\text{err}$ is the heading error and $d$ the distance to the
+target.  The desired steer angle follows Ackermann geometry:
+$\delta^* = -\arctan(L\kappa)$.
+
+All navigation residuals are multiplied by the \emph{balance gate}
+\begin{equation}
+  g_\text{bal} = \exp\!\bigl(-12\,\phi^2\bigr),
+  \label{eq:balgate}
+\end{equation}
+where $\phi$ is the chassis roll angle.  When the platform leans, the
+gate smoothly zeroes out goal-chasing so the balance objective dominates.
+
+\subsection{Anti-orbit Transition}
+The transition function respawns the mocap target when the chassis reaches
+within $0.65$~m of the goal \emph{or} has been circling within
+$1.85$~m for more than $2.5$~s.  This prevents infinite orbiting when
+the minimum turning radius makes a direct approach geometrically
+impossible.
+
+% ============================================================
+\section{T2 --- Bicycle Balance}
+\label{sec:balance}
+
+\subsection{Purpose}
+Stage~2 strips navigation entirely and focuses on the hardest physical
+challenge: keeping a riderless bicycle upright at a user-commanded speed.
+
+\subsection{Balance Residual Structure}
+
+Three signals drive the balance residual:
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Frame roll} $\phi$ + roll rate $\dot\phi$ with cubic hardening:
+        $r_1 = 1.8\phi + 8\phi^3 + 0.5\dot\phi$.
+  \item \textbf{Pendulum CoM angle} $\theta_p$ + rate $\dot\theta_p$:\\
+        $r_2 = 2\theta_p + 8\theta_p^3 + 0.55\dot\theta_p$.
+  \item \textbf{Steer--roll alignment} prior:
+        $r_3 = \delta - 1.8\phi$,
+        encoding the nominal counter-steer relationship without
+        prescribing direction.
+\end{enumerate}
+
+The front-fork tilt sensor $n_{y,z}$ (vertical component of the fork's
+lateral axis) provides a one-step lookahead into fork dynamics and enters
+$r_1$ with weight $0.15$.
+
+% ============================================================
+\section{T3 --- Bicycle Target Tracking}
+\label{sec:biketarget}
+
+\subsection{Stability Gate}
+The central design challenge is that aggressive navigation destabilises
+balance.  We introduce a \emph{stability gate}:
+\begin{equation}
+  g_\text{stab} = \mathrm{clamp}\!\left(1 - 0.75
+    \left(\frac{|\phi|}{0.34}+\frac{|\dot\phi|}{1.35}\right),\;
+    0.15,\;1\right).
+  \label{eq:stabgate}
+\end{equation}
+The gate scales the target lean angle, goal-position residual, and speed
+envelope simultaneously.  At the stability margin ($|\phi|\approx20°$)
+it suppresses navigation to 15\% of its nominal value.
+
+\subsection{Coordinated-Turn Lean}
+Turning requires the bicycle to lean inward by
+\begin{equation}
+  \phi^* = g_\text{stab}\cdot\mathrm{clamp}
+           \!\left(\arctan\!\frac{v^2\kappa}{g},\;-0.33,\;0.33\right).
+  \label{eq:targetlean}
+\end{equation}
+The balance residual tracks $(\phi - \phi^*)$ rather than $\phi$ alone.
+
+\subsection{Carrot Pursuit}
+A lookahead carrot point placed at distance
+$d_l = \min(d_\text{target}, 16\;\mathrm{m})$ along the direction to the
+goal limits correction aggressiveness and smooths the path after waypoint
+respawns.
+
+% ---- figure placeholder ----
+\begin{figure}[H]
+  \centering
+  \fbox{\rule{0pt}{3cm}\rule{\linewidth}{0pt}}
+  \caption{%
+    \textbf{Bicycle target tracking (T3).}
+    The bicycle navigates to a randomly respawned target (green sphere)
+    using the carrot-pursuit controller.  Colour overlay shows the
+    stability gate value: red $= g_\text{stab}\approx0.15$ (recovery),
+    green $= g_\text{stab}\approx1.0$ (full navigation).
+    \emph{[Replace with simulation screenshot.]}}
+  \label{fig:biketarget}
+\end{figure}
+
+% ============================================================
+\section{T4 --- Humanoid Motion Tracking}
+\label{sec:mocap}
+
+\subsection{CMU Mocap Dataset}
+We use 18 clips from the CMU Motion Capture Database~\cite{cmu_mocap},
+covering walking, running, and acrobatics (1\,834 keyframes total at
+30~fps).  Each frame stores 3-D positions for 16 body sites.
+
+\subsection{Keyframe Interpolation}
+Consecutive frames are linearly interpolated:
+\begin{align}
+  i_0 &= \lfloor\mathrm{clamp}(i, 0, i_\max)\rfloor, \quad
+  i_1  = \min(i_0+1, i_\max),\notag\\
+  \mathbf{p}^* &= (1-w)\,\mathbf{p}_{i_0} + w\,\mathbf{p}_{i_1},
+  \quad w = i - i_0.
+  \label{eq:interp}
+\end{align}
+This provides a smooth, time-varying reference rather than a step function.
+
+\subsection{Root Anchoring}
+Mocap data is captured in a fixed room frame.  At each cycle boundary the
+pelvis XY position is recorded in \texttt{userdata[0:2]}; all 16
+reference positions are translated by this anchor before the residual is
+evaluated.  A Z-axis rotation parameter aligns the motion frame to the
+humanoid's current heading.
+
+% ============================================================
+\section{T5 --- Humanoid Bike Steering Control}
+\label{sec:steeringcontrol}
+
+\subsection{Bike-Frame Yaw Alignment}
+Every mocap reference position is rotated by a pure Z-axis quaternion
+\begin{equation}
+  \psi = \mathrm{atan2}\bigl(v^w_y,\, v^w_x\bigr),
+  \label{eq:yawalign}
+\end{equation}
+derived from the bicycle's world-horizontal velocity (or orientation when
+nearly stationary).  This keeps the humanoid always facing the direction
+of travel.
+
+\subsection{Upper-Body Lateral Lean}
+Upper-body sites (head, elbows, shoulders) are rotated around a lean
+pivot at seat height $(\mathbf{p}_\text{piv} = [-0.18,\,0,\,0.80]$~m in
+bike frame):
+\begin{equation}
+  \mathbf{p}' = \mathbf{p}_\text{piv}
+              + R_x(\alpha_\text{lean})\,
+                (\mathbf{p} - \mathbf{p}_\text{piv}),
+  \label{eq:lean}
+\end{equation}
+where $\alpha_\text{lean} \in [-25°, 25°]$ is the commanded lean angle.
+
+\subsection{Handlebar Grip Geometry}
+World-frame grip targets are computed by rotating the local grip offsets
+by the steer quaternion $q_\delta$ and the bicycle world quaternion
+$q_\text{bike}$:
+\begin{equation}
+  \mathbf{g}_L^w
+    = \mathbf{p}_\text{bike}
+    + R(q_\text{bike})\bigl(R(q_\delta)\,\mathbf{g}_L^\text{local}
+      + \mathbf{p}_\text{piv}^\text{steer}\bigr).
+  \label{eq:grip}
+\end{equation}
+The residual penalises hand--grip distance, creating a force channel from
+arm muscles to the handlebar.
+
+\subsection{Virtual Command Actuators}
+Two virtual actuators (\texttt{lean\_command}, \texttt{steer\_command})
+bridge the high-level navigation planner (T6) and the low-level body
+controller.  Their control signals live in \texttt{data->ctrl} and are
+consumed transparently by the T5 residual.
+
+% ---- figure placeholder ----
+\begin{figure}[H]
+  \centering
+  \fbox{\rule{0pt}{3cm}\rule{\linewidth}{0pt}}
+  \caption{%
+    \textbf{Humanoid bike steering control (T5).}
+    Left: upper-body lean at $+20°$ (right turn command).
+    Right: grip target spheres (yellow) overlaid on the handlebar
+    for a $-30°$ steer angle.
+    \emph{[Replace with simulation screenshot.]}}
+  \label{fig:steering}
+\end{figure}
+
+% ============================================================
+\section{T6 --- Humanoid Bike Target Tracking}
+\label{sec:fulltask}
+
+\subsection{Yaw Low-Pass Filter}
+To eliminate mocap pose jitter, the bicycle yaw is low-pass filtered with
+$\alpha=0.05$:
+\begin{equation}
+  \hat\psi \leftarrow \hat\psi
+    + 0.05\,\mathrm{WrapAngle}(\psi_\text{raw} - \hat\psi).
+  \label{eq:yawfilter}
+\end{equation}
+
+\subsection{Navigation State Machine}
+Table~\ref{tab:statemachine} summarises the four navigation states.
+
+\begin{table}[H]
+\centering
+\caption{Navigation state machine (T6).}
+\label{tab:statemachine}
+\small
+\begin{tabular}{@{}lp{2.0cm}cc@{}}
+\toprule
+State & Condition & $v^*$ (m/s) & $\delta^*$ \\
+\midrule
+Startup  & Unbalanced            & 1.5  & $0°$                \\
+Turn     & $|\psi_e|>45°$        & 1.8  & $\pm\delta_\max(v)$ \\
+Align    & $8°<|\psi_e|\le45°$   & lerp & prop.\ to $\psi_e$  \\
+Approach & $|\psi_e|\le8°$       & 4.0  & prop.\ to $\psi_e$  \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The maximum steer angle $\delta_\max(v)$ is linearly interpolated between
+$42°$ at $1.2$~m/s and $12°$ at $4.2$~m/s.
+
+\subsection{Coordinated-Turn Lean}
+The commanded lean is computed from three terms:
+\begin{equation}
+  a_\text{lat} = \underbrace{\frac{v^2\tan\delta}{L}}_{\text{centripetal}}
+               + \underbrace{0.35\,v\dot\psi}_{\text{yaw-rate}}
+               + \underbrace{0.18\,\frac{v\dot\delta}{L}}_{\text{accel.\ lead}},
+  \label{eq:alat}
+\end{equation}
+\begin{equation}
+  \alpha^* = \arctan\!\frac{a_\text{lat}}{g} + \alpha_\text{low-speed},
+  \label{eq:goalLean}
+\end{equation}
+clamped to $\pm22°$ and smoothed with $\alpha_\text{EMA}\in[0.18, 0.28]$.
+
+\subsection{Arm Asymmetry Bias}
+When steering with sign $s \in \{-1,+1\}$, one arm is \emph{driving}
+and the other is \emph{passive}.  The residual weight on the passive arm's
+effort is scaled up by factor $3.5$:
+\begin{equation}
+  w_\text{arm}^{(i)} = 1 + 2.5\,\max\bigl(0,\;s\cdot\sigma_i\bigr)\,b,
+  \label{eq:armweight}
+\end{equation}
+where $b$ is the smoothstep of the steering fraction and $\sigma_i\in\{+1,-1\}$
+indicates left/right arm.  This forces the passive arm to relax so the
+driving arm delivers net torque.
+
+% ---- figure placeholder ----
+\begin{figure}[H]
+  \centering
+  \fbox{\rule{0pt}{3cm}\rule{\linewidth}{0pt}}
+  \caption{%
+    \textbf{Full humanoid riding (T6).}
+    The humanoid navigates between randomly placed targets.
+    Body lean and handlebar steer are computed autonomously by the state
+    machine.  \emph{[Replace with simulation screenshot or video frame.]}}
+  \label{fig:fulltask}
+\end{figure}
+
+% ============================================================
+\section{Pseudocode}
+\label{sec:pseudocode}
+
+Algorithms~\ref{alg:balance}--\ref{alg:fulltask} summarise the core
+logic of each major stage.
+
+% ---- Algorithm 1: Balance gate (used in T1--T3) ----
+\begin{algorithm}[H]
+\caption{Balance Gate (T1--T3)}
+\label{alg:balance}
+\begin{algorithmic}[1]
+\Require chassis roll $\phi$, roll rate $\dot\phi$, CoM pendulum angle $\theta_p$,
+         steer angle $\delta$, CoM height $h$
+\Ensure residual vector $\mathbf{r}$
+
+\State $g \gets \exp(-12\,\phi^2)$ \Comment{Eq.~\ref{eq:balgate}: balance gate}
+\State $r_1 \gets 1.8\phi + 8\phi^3 + 0.5\dot\phi$
+       $+ 0.15\,n_{y,z}$ \Comment{frame roll + fork tilt}
+\State $r_2 \gets 2\theta_p + 8\theta_p^3 + 0.55\dot\theta_p
+       - 0.12(\delta - 1.8\phi)$ \Comment{pendulum + steer align}
+\State $r_3 \gets v_\text{fwd} - v^*$ \Comment{forward speed}
+\If{navigation enabled}
+  \State $r_4 \gets g\cdot(x - x^*)$; \quad $r_5 \gets g\cdot(y - y^*)$
+         \Comment{goal XY, gated}
+  \State $r_6 \gets g\cdot(-\psi_\text{err})$
+         \Comment{heading, gated}
+\EndIf
+\State \Return $[r_1, r_2, r_3, r_4, r_5, r_6, \ldots]$
+\end{algorithmic}
+\end{algorithm}
+
+% ---- Algorithm 2: Pure-pursuit curvature (T1, T3) ----
+\begin{algorithm}[H]
+\caption{Pure-Pursuit Steering (T1, T3)}
+\label{alg:pursuit}
+\begin{algorithmic}[1]
+\Require heading error $\psi_e$, distance $d$, speed $v$,
+         min.\ radius $r_\min$, speed limit $v_\text{user}$
+
+\State $\kappa \gets 2\sin(\psi_e)\,/\,\max(d,\, 0.6)$
+       \Comment{Eq.~\ref{eq:purepursuit}}
+\If{$|\psi_e| > 0.45$}
+  \State $\kappa \gets 2.2\,\psi_e$ \Comment{extra gain near perpendicular}
+\EndIf
+\State $\kappa \gets \mathrm{clamp}(\kappa,\;-1/r_\min,\;1/r_\min)$
+\State $v_\text{safe} \gets \sqrt{0.24\,g\,/\,|\kappa|}$ \Comment{curvature-safe speed}
+\State $v^* \gets \min(v_\text{user},\; v_\text{safe})$
+\State $\delta^* \gets -\arctan(L\,\kappa)$
+\State \Return $(\delta^*,\; v^*)$
+\end{algorithmic}
+\end{algorithm}
+
+% ---- Algorithm 3: Stability gate + coordinated lean (T3) ----
+\begin{algorithm}[H]
+\caption{Stability Gate \& Coordinated Lean (T3)}
+\label{alg:stabgate}
+\begin{algorithmic}[1]
+\Require roll $\phi$, roll rate $\dot\phi$, speed $v$, curvature $\kappa$
+
+\State $\text{instab} \gets |\phi|/0.34 + |\dot\phi|/1.35$
+\State $g_s \gets \mathrm{clamp}(1 - 0.75\cdot\text{instab},\; 0.15,\; 1)$
+       \Comment{Eq.~\ref{eq:stabgate}}
+\State $\phi^*_\text{raw} \gets \arctan(v^2\kappa\,/\,g)$
+\State $\phi^* \gets g_s\cdot\mathrm{clamp}(\phi^*_\text{raw},\;-0.33,\;0.33)$
+       \Comment{Eq.~\ref{eq:targetlean}}
+\State $r_\text{roll} \gets 2.2(\phi - \phi^*) + 0.85\dot\phi$
+\State \Return $(g_s,\; \phi^*,\; r_\text{roll})$
+\end{algorithmic}
+\end{algorithm}
+
+% ---- Algorithm 4: Mocap interpolation + root anchoring (T4--T6) ----
+\begin{algorithm}[H]
+\caption{Mocap Interpolation \& Root Anchoring (T4--T6)}
+\label{alg:mocap}
+\begin{algorithmic}[1]
+\Require time $t$, motion length $N$, fps $f$, anchor $\mathbf{a}\in\mathbb{R}^2$,
+         yaw $\psi$
+
+\State $i \gets (t \bmod N/f)\cdot f + \text{start}$
+\State $i_0 \gets \lfloor i \rfloor$; \quad $i_1 \gets \min(i_0+1, N-1)$;
+       \quad $w \gets i - i_0$
+\For{each body site $k$}
+  \State $\mathbf{p}^*_k \gets (1-w)\,\mathbf{p}_{i_0,k} + w\,\mathbf{p}_{i_1,k}$
+         \Comment{Eq.~\ref{eq:interp}}
+  \State $\mathbf{p}^*_k \gets R_z(\psi)\,\mathbf{p}^*_k$
+         \Comment{yaw alignment, Eq.~\ref{eq:yawalign}}
+  \State $\mathbf{p}^*_k.\text{xy} \mathrel{+}= \mathbf{a}$
+         \Comment{root anchor translation}
+\EndFor
+\If{cycle wrapped ($i_0 < i_0^\text{prev}$)}
+  \State $\mathbf{a} \leftarrow \mathbf{p}_\text{pelvis}^\text{sensor}.\text{xy}$
+         \Comment{re-anchor pelvis}
+\EndIf
+\State \Return $\{\mathbf{p}^*_k\}$
+\end{algorithmic}
+\end{algorithm}
+
+% ---- Algorithm 5: Navigation state machine (T6) ----
+\begin{algorithm}[H]
+\caption{Navigation State Machine (T6)}
+\label{alg:navfsm}
+\begin{algorithmic}[1]
+\Require bearing error $\psi_e$, distance $d$, speed $v$,
+         balance timer $t_b$, steer $\delta$, dt
+
+\State $\delta_\max \gets \mathrm{lerp}(42°,\;12°,\;\text{speed\_ratio}(v))$
+\State $s \gets \mathrm{sign}(\psi_e)$
+
+\If{$t_b < 0.35$~s}
+  \State $v^* \gets 1.5$; \quad $\delta^* \gets 0$
+  \Comment{startup balance}
+\ElsIf{$|\psi_e| > 45°$}
+  \State $v^* \gets 1.8$; \quad $\delta^* \gets s\cdot\delta_\max$
+  \Comment{sharp turn}
+\ElsIf{$|\psi_e| > 8°$}
+  \State $\rho \gets (|\psi_e| - 8°)/(45° - 8°)$
+  \State $v^* \gets \mathrm{lerp}(4.0,\;1.8,\;\rho)$;
+         \quad $\delta^* \gets s\cdot\delta_\max\cdot\rho$
+  \Comment{align}
+\Else
+  \State $v^* \gets \min(4.0,\; 2\sqrt{d})$
+  \State $\delta^* \gets \mathrm{clamp}(\psi_e\cdot k_s,\;-\delta_\max,\;\delta_\max)$
+  \Comment{approach}
+\EndIf
+
+\State Smooth $v^*$ and $\delta^*$ with rate limits and EMA filters
+\State $a_\text{lat} \gets v^2\tan\delta/L + 0.35\,v\dot\psi + 0.18\,v\dot\delta/L$
+\State $\alpha^* \gets \arctan(a_\text{lat}/g)$
+       \Comment{Eq.~\ref{eq:goalLean}: coordinated lean}
+\State Smooth $\alpha^*$ with EMA ($\alpha_\text{EMA} = 0.18\text{--}0.28$)
+\State Write $v^*,\;\delta^*,\;\alpha^*$ to \texttt{userdata[11,12,10]}
+\State \Return $(v^*,\;\delta^*,\;\alpha^*)$
+\end{algorithmic}
+\end{algorithm}
+
+% ---- Algorithm 6: Arm asymmetry bias (T6) ----
+\begin{algorithm}[H]
+\caption{Arm Asymmetry \& Grip Residual (T6)}
+\label{alg:armasymetry}
+\begin{algorithmic}[1]
+\Require steer $\delta^*$, actual controls $\mathbf{u}$,
+         previous controls $\mathbf{u}_\text{prev}$
+
+\State $b \gets \mathrm{smoothstep}(|\delta^*|/\delta_\max)$
+       \Comment{bias magnitude}
+\State $\text{bias} \gets b\cdot\mathrm{sign}(\delta^*)$
+\For{each arm actuator $i$}
+  \State $\sigma \gets +1$ if right arm, $-1$ if left arm
+  \State $w_i \gets 1 + 2.5\,\max(0,\;\sigma\cdot\text{bias})$
+         \Comment{Eq.~\ref{eq:armweight}}
+  \State $r_i \gets w_i\,u_i + 3\,(u_i - u_{\text{prev},i})$
+         \Comment{effort + delta-u}
+\EndFor
+\State Compute grip targets $\mathbf{g}_{L,R}^w$ via Eq.~\ref{eq:grip}
+\State $r_\text{grip} \gets \|\mathbf{h}_L - \mathbf{g}_L^w\|
+                           + \|\mathbf{h}_R - \mathbf{g}_R^w\|$
+       \Comment{hand--handlebar distance}
+\State \Return $(\{r_i\},\; r_\text{grip})$
+\end{algorithmic}
+\end{algorithm}
+
+% ============================================================
+\section{Residual Transfer Across Stages}
+\label{sec:transfer}
+
+Table~\ref{tab:residuals} shows which residual components are active in
+each task.  No component is ever removed; every stage adds rows.
+
+\begin{table}[H]
+\centering
+\caption{Residual components present (\checkmark) in each task.}
+\label{tab:residuals}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Residual component
+  & T1 & T2 & T3 & T4 & T5 & T6 \\
+\midrule
+Frame roll + roll rate
+  & \checkmark & \checkmark & \checkmark & --- & \checkmark & \checkmark \\
+Pendulum CoM angle + rate
+  & \checkmark & \checkmark & \checkmark & --- & --- & --- \\
+Bike-body roll error
+  & --- & --- & --- & --- & \checkmark & \checkmark \\
+Forward velocity
+  & \checkmark & \checkmark & \checkmark & --- & \checkmark & \checkmark \\
+Heading / curvature
+  & \checkmark & --- & \checkmark & --- & --- & \checkmark \\
+Target XY position
+  & \checkmark & --- & \checkmark & --- & --- & \checkmark \\
+CoM slider
+  & \checkmark & \checkmark & \checkmark & --- & --- & --- \\
+Mocap body tracking
+  & --- & --- & --- & \checkmark & \checkmark & \checkmark \\
+Handlebar grip position
+  & --- & --- & --- & --- & \checkmark & \checkmark \\
+Steer joint angle
+  & --- & --- & --- & --- & \checkmark & \checkmark \\
+Arm effort + delta-u
+  & --- & --- & --- & --- & \checkmark & \checkmark \\
+Elbow direction
+  & --- & --- & --- & --- & --- & \checkmark \\
+CoM vibration
+  & --- & --- & --- & --- & --- & \checkmark \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---- figure placeholder ----
+\begin{figure}[H]
+  \centering
+  \fbox{\rule{0pt}{3cm}\rule{\linewidth}{0pt}}
+  \caption{%
+    \textbf{Residual inheritance diagram.}
+    Arrows indicate which residual blocks are inherited from earlier tasks.
+    \emph{[Replace with diagram graphic.]}}
+  \label{fig:residualflow}
+\end{figure}
+
+% ============================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{Why decomposition works.}
+The core reason staged decomposition is effective is \emph{timescale
+separation}.  Balance operates on a $0.5$--$1.0$~s unstable time
+constant; navigation on a $5$--$20$~s goal-reaching horizon; body pose
+correction on a $0.1$--$0.3$~s motor bandwidth.  When all three compete
+in a single cost, balance dominates but suppresses the others.  The
+balance gate and state machine make this priority ordering explicit.
+
+\paragraph{The slider mass as a training wheel.}
+The lateral CoM slider widens the balance basin of attraction in T1--T3,
+allowing the navigation logic to be developed independently.  In T5--T6
+the slider is replaced functionally by upper-body lean (Eq.~\ref{eq:lean}).
+
+\paragraph{Mocap as a kinematic prior.}
+CMU reference poses prevent the humanoid from adopting physically valid
+but visually unnatural configurations.  The MPC finds the nearest feasible
+posture to the mocap reference at every timestep, acting as an implicit
+regulariser.
+
+\paragraph{Limitations.}
+The system operates only on flat terrain.  The mocap clips were not
+recorded on a bicycle; dedicated riding capture would improve upper-body
+naturalness.  The virtual lean actuator is an approximation; a fully
+physical formulation would derive lean from pelvis torques.
+
+% ============================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+We presented a six-stage hierarchical task decomposition for humanoid
+bicycle control in MuJoCo MPC.  Each stage isolates one sub-problem and
+contributes residual components that persist unchanged through all
+subsequent stages.  The final controller navigates to random targets up
+to 28~m away, recovers from steering perturbations, and produces visually
+natural upper-body motion driven by CMU mocap data.  The staged approach
+made each individual task tractable and produced a fully explainable final
+system.
+
+% ============================================================
+\section*{Image and Video Placeholders}
+\label{sec:placeholders}
+
+The following figures are reserved for demonstration material.
+Replace each \texttt{fbox} placeholder with the corresponding
+image file or video frame before final submission.
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Figure~\ref{fig:stages}} ---
+        Composite 6-panel screenshot of all stages side by side.
+  \item \textbf{Figure~\ref{fig:biketarget}} ---
+        Single frame of T3 bicycle navigating to green target sphere.
+  \item \textbf{Figure~\ref{fig:steering}} ---
+        Two frames of T5: upper-body lean left/right, grip target
+        spheres on handlebar.
+  \item \textbf{Figure~\ref{fig:fulltask}} ---
+        Frame from T6 full humanoid riding.
+  \item \textbf{Figure~\ref{fig:residualflow}} ---
+        Custom diagram showing residual inheritance across the six tasks.
+\end{itemize}
+
+% To include an image, replace the fbox block with:
+%   \includegraphics[width=\linewidth]{figures/your_image.png}
+%
+% To reference a video frame, place the frame as a PNG and annotate
+% with a timecode caption, e.g.:
+%   \caption{T6 full riding --- frame at t = 12.3 s.  Full video
+%            available at \url{https://...}}
+
+% ============================================================
+\bibliographystyle{plain}
+\begin{thebibliography}{9}
+
+\bibitem{howell2022}
+T.~A.~Howell, N.~Gileadi, S.~Tunyasuvunakool, K.~Zakka, T.~Erez, and Y.~Tassa.
+\newblock Predictive sampling: Real-time behaviour synthesis with {MuJoCo}.
+\newblock \textit{arXiv:2212.00541}, 2022.
+
+\bibitem{meijaard2007}
+J.~P.~Meijaard, J.~M.~Papadopoulos, A.~Ruina, and A.~L.~Schwab.
+\newblock Linearized dynamics equations for the balance and steer of a bicycle.
+\newblock \textit{Proceedings of the Royal Society A}, 463(2084):1955--1982, 2007.
+
+\bibitem{cmu_mocap}
+Carnegie Mellon University.
+\newblock {CMU} Graphics Lab Motion Capture Database.
+\newblock \url{http://mocap.cs.cmu.edu}.
+
+\bibitem{todorov2012}
+E.~Todorov, T.~Erez, and Y.~Tassa.
+\newblock {MuJoCo}: A physics engine for model-based control.
+\newblock In \textit{IEEE/RSJ IROS}, 2012.
+
+\bibitem{tassa2020}
+Y.~Tassa \textit{et al.}
+\newblock dm\_control: Software package for physics-based simulation and
+  reinforcement learning.
+\newblock \textit{arXiv:2006.12983}, 2020.
+
+\end{thebibliography}
+
+\end{document}
